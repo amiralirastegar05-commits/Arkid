@@ -2,6 +2,8 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="https://developer.eitaa.com/eitaa-web-app.js" defer></script>
+<script src="eitaa-backbutton.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2940,6 +2942,8 @@ function syncOverlayState() {
   document.querySelectorAll('.about-modal').forEach(el => { el.inert = el.id !== top; });
   document.getElementById('sideMenu').inert = !sideMenuOpen || !!top;
   overlayVisualState(locked);
+  /* ★ ایتا: دکمهٔ بازگشت با باز/بسته شدن مودال و منو هماهنگ می‌شود */
+  window.ArkidBackButton?.refresh?.();
 }
 function focusDialog(modal) {
   const target = modal.querySelector('[data-initial-focus]') || visibleFocusable(modal)[0] || modal.querySelector('[role="dialog"]');
@@ -5165,7 +5169,22 @@ function setActiveTab(tab) {
   const inner=bottomNav.querySelector('.bottom-nav-inner'),indicator=bottomNav.querySelector('.nav-indicator'),active=bottomNav.querySelector('.nav-item.active');
   if(inner&&indicator&&active){const ir=inner.getBoundingClientRect(),ar=active.getBoundingClientRect();indicator.style.opacity='1';indicator.style.width=ar.width+'px';indicator.style.transform='translateX('+(ar.left-ir.left)+'px)';}
   if(previous && previous!==tab && matchMedia('(pointer: coarse)').matches){try{navigator.vibrate?.([5])}catch(e){}}
+  window.ArkidBackButton?.refresh?.();
 }
+
+/* ★ ایتا: منطق بازگشت مرحله‌به‌مرحله در هاب
+   - مودال باز → همان مودال بسته می‌شود.
+   - منوی کنار باز → منو بسته می‌شود.
+   - در ریشه دکمهٔ بازگشت ایتا مخفی می‌ماند تا خروج توسط ایتا انجام شود. */
+function arkidCanGoBack() {
+  return !!(modalStack.length || sideMenuOpen);
+}
+function arkidBackAction() {
+  if (modalStack.length) { requestCloseModal(modalStack[modalStack.length - 1].id); return; }
+  if (sideMenuOpen) { closeSideMenu(); return; }
+}
+window.arkidCanGoBack = arkidCanGoBack;
+window.arkidBackAction = arkidBackAction;
 
 navItems.forEach(btn => {
   btn.addEventListener('click', () => {
