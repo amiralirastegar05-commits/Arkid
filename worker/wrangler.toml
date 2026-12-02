@@ -11,3 +11,12 @@ SUPABASE_PUBLISHABLE_KEY = "sb_publishable_bdnE1LhtPj0ZJDR4n54ayA_wGOhhl4s"
 # Use the exact origin (scheme + hostname), not a page URL with /Arkid/.
 # Add localhost only while testing locally.
 ALLOWED_ORIGINS = "https://amiralirastegar05-commits.github.io"
+
+# Eitaa sign-in. Secrets (set with `wrangler secret put`, never commit):
+#   EITAA_BOT_TOKEN            - bot token from the Eitaa mini-app panel
+#   SUPABASE_SERVICE_ROLE_KEY  - service role key, server side only
+# Optional vars:
+#   EITAA_AUTH_MAX_AGE = "86400"   # accept initData up to one day old
+#   EITAA_WELCOME_TEXT            # custom first-login message, {name} is replaced
+#   EITAA_SEND_MESSAGE_URL        # defaults to https://eitaayar.ir/api/app/sendMessage
+EITAA_AUTH_MAX_AGE = "86400"
