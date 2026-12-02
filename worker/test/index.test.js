@@ -8,7 +8,7 @@ const req = (path, origin, options = {}) => new Request('https://worker.example'
 test('public health works for any origin and returns the advertised shape', async () => {
   const r = await worker.fetch(req('/health', 'https://other.example'), env);
   assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), '*');
-  assert.deepEqual(await r.json(), { ok: true, service: 'arkid-api', version: 1 });
+  assert.deepEqual(await r.json(), { ok: true, service: 'arkid-api', version: 2 });
 });
 test('identity preflight permits only configured origins', async () => {
   const good = await worker.fetch(req('/v1/me', 'https://site.example', { method: 'OPTIONS' }), env);

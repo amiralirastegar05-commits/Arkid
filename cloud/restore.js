@@ -27,7 +27,10 @@ async function update() {
   account.hidden = !session;
   restore.hidden = false;
   replace.hidden = false;
-  email.textContent = session?.user?.email || '';
+  const mail = typeof session?.user?.email === 'string' ? session.user.email : '';
+  email.textContent = mail && !mail.endsWith('@users.arkid.app')
+    ? mail
+    : (session?.user?.user_metadata?.name || (mail ? 'ایتا · خودکار' : ''));
   openGame.hidden = true;
   say(session ? 'حالا می‌تونی پیشرفتت رو برگردونی.' : 'برای ادامه، وارد حسابت شو.');
 }
@@ -121,6 +124,8 @@ setBusy(true);
 try {
   await import('./arcade-auth.js');
   auth = window.ArkidAuth;
+  /* داخل ایتا، ورود خودکار پیش از بررسی وضعیت حساب انجام می‌شود. */
+  try { await import('./eitaa-auth.js'); await window.ArkidEitaaAuth?.ready; } catch (_) {}
   await update();
   setBusy(false);
 } catch (error) {

@@ -11,6 +11,42 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
 
+  function userLabel(user) {
+    if (!user) return configured ? 'ورود / ثبت‌نام' : 'موقتاً در دسترس نیست';
+    const name = user.user_metadata?.name || user.user_metadata?.full_name || '';
+    const email = typeof user.email === 'string' ? user.email : '';
+    const synthetic = email.endsWith('@users.arkid.app');
+    if (email && !synthetic) return email;
+    if (name) return name;
+    return user.app_metadata?.provider === 'eitaa' ? 'حساب ایتا' : 'حساب آرکید';
+  }
+
+  function isEitaaSession(user) {
+    return user?.app_metadata?.provider === 'eitaa';
+  }
+
+  function eitaaAutoState() {
+    try { return window.ArkidEitaaAuth?.state || null; } catch (_) { return null; }
+  }
+
+  function eitaaNotes(user) {
+    if (isEitaaSession(user)) {
+      return '<p class="arkid-auth-note">این حساب از طریق ایتا ساخته شده و در هر بازدید بدون ورود دوباره فعال می‌شود.</p>';
+    }
+    let canLink = false;
+    try { canLink = !!window.ArkidEitaaAuth?.canLink?.(); } catch (_) {}
+    const auto = eitaaAutoState();
+    const eitaa = (() => { try { return !!window.ArkidEitaaAuth?.isEitaa?.(); } catch (_) { return false; } })();
+    if (canLink) {
+      return '<div class="arkid-auth-actions"><button class="arkid-auth-btn" id="arkidEitaaLink" type="button">اتصال این حساب به ایتا</button></div>' +
+        '<p class="arkid-auth-note">با اتصال، همین حساب با هویت ایتای شما شناخته می‌شود. اگر پیشرفت قبلی در حساب ایتا باشد و این حساب پشتیبان نداشته باشد، به آن منتقل می‌شود و چیزی پاک نمی‌شود.</p>';
+    }
+    if (eitaa && auto && auto.status === 'failed') {
+      return '<p class="arkid-auth-note">ورود خودکار ایتا انجام نشد. اگر اطلاعات ورود ایتا منقضی شده باشد، برنامک را دوباره باز کنید؛ می‌توانید با ایمیل هم وارد شوید.</p>';
+    }
+    return '';
+  }
+
   function updateBackupNotice() {
     const notice = document.getElementById('backupNotice');
     if (!notice) return;
@@ -27,9 +63,9 @@
 
   function setMenuState(user) {
     const label = document.querySelector('#arkidAccountButton .arkid-account-state');
-    if (label) label.textContent = user?.email || (configured ? 'ورود / ثبت‌نام' : 'موقتاً در دسترس نیست');
+    if (label) label.textContent = userLabel(user);
     const button = document.getElementById('arkidAccountButton');
-    if (button) button.setAttribute('aria-label', user ? `حساب ${user.email}` : 'ورود یا ساخت حساب آرکید');
+    if (button) button.setAttribute('aria-label', user ? `حساب ${userLabel(user)}` : 'ورود یا ساخت حساب آرکید');
     updateBackupNotice();
   }
 
@@ -53,13 +89,15 @@
     if (!dialog) return;
     const title = session ? 'حساب آرکید' : (mode === 'signup' ? 'ساخت حساب آرکید' : 'ورود به آرکید');
     const body = session ? `
-      <div class="arkid-auth-account"><strong>${esc(session.user?.user_metadata?.name || session.user?.user_metadata?.full_name || 'بازیکن آرکید')}</strong><small dir="ltr">${esc(session.user?.email)}</small></div>
+      <div class="arkid-auth-account"><strong>${esc(session.user?.user_metadata?.name || session.user?.user_metadata?.full_name || 'بازیکن آرکید')}</strong><small dir="ltr">${esc(typeof session.user?.email === 'string' && !session.user.email.endsWith('@users.arkid.app') ? session.user.email : 'ایتا · خودکار')}</small></div>
       <p class="arkid-auth-note">ورود شما فعال است. پیشرفت به‌طور پیش‌فرض محلی است. پشتیبان ابری دستی است و اطلاعات به‌طور خودکار ادغام نمی‌شوند.</p>
       <p class="arkid-auth-note">پیش از پشتیبان، بازی‌ها و برگه‌های دیگر را ببند. این داده‌ها به حساب فعلی تعلق خواهند گرفت.</p>
       <div class="arkid-auth-actions"><button class="arkid-auth-btn" id="arkidCloudUpload" type="button">پشتیبان ابری</button><a class="arkid-auth-btn" id="arkidCloudRestore" href="cloud/restore.html">بازیابی یا جایگزینی پیشرفت</a></div>
+      ${eitaaNotes(session.user)}
       <div class="arkid-auth-actions"><button class="arkid-auth-btn" id="arkidSignOut" type="button">خروج از حساب</button></div>
       <p id="arkidAuthStatus" class="arkid-auth-status" role="status" aria-live="polite"></p>` : `
       <p class="arkid-auth-copy">${mode === 'signup' ? 'با ایمیل و گذرواژه حساب بساز؛ ممکن است لازم باشد ایمیلت را تأیید کنی.' : (auth?.supportsGoogle?.() ? 'با ایمیل و گذرواژه وارد شو یا از ورود گوگل استفاده کن.' : 'با ایمیل و گذرواژه وارد شو.')}</p>
+      ${(() => { try { return window.ArkidEitaaAuth?.isEitaa?.() ? '<p class="arkid-auth-note">داخل ایتا هستی؛ ورود به‌صورت خودکار انجام می‌شود. اگر خودکار وارد نشدی، می‌توانی همین‌جا با ایمیل وارد شوی.</p>' : ''; } catch (_) { return ''; } })()}
       <form class="arkid-auth-form" id="arkidAuthForm">
         ${mode === 'signup' ? '<label>نام نمایشی<input name="displayName" type="text" maxlength="40" autocomplete="nickname" required></label>' : ''}
         <label>ایمیل<input name="email" type="email" autocomplete="email" required></label>
@@ -81,6 +119,7 @@
     document.getElementById('arkidAuthForm')?.addEventListener('submit', submitEmailForm);
     document.getElementById('arkidGoogleSignIn')?.addEventListener('click', signInWithGoogle);
     document.getElementById('arkidSignOut')?.addEventListener('click', signOut);
+    document.getElementById('arkidEitaaLink')?.addEventListener('click', linkEitaaAccount);
     document.getElementById('arkidCloudUpload')?.addEventListener('click', uploadCloud);
     document.getElementById('arkidCloudRestore')?.addEventListener('click', event => {
       if (!window.arkidHasVolatileData?.()) return;
@@ -138,6 +177,30 @@
     }
   }
 
+  async function linkEitaaAccount() {
+    if (!window.ArkidEitaaAuth?.link) return;
+    setBusy(true);
+    setStatus('در حال اتصال حساب به ایتا…');
+    try {
+      const result = await window.ArkidEitaaAuth.link();
+      if (!result.ok) {
+        const reasons = {
+          no_sdk: 'این صفحه داخل ایتا باز نشده است؛ برای اتصال، برنامک را از ایتا باز کن.',
+          no_session: 'برای اتصال، ابتدا با ایمیل و گذرواژه وارد شو.',
+          linked_to_another_account: 'این هویت ایتا قبلاً به حساب دیگری وصل شده است. برای جلوگیری از جابه‌جایی پیشرفت، هیچ تغییری انجام نشد.',
+          merge_conflict: 'اتصال انجام نشد چون وضعیت حساب هم‌زمان تغییر کرد. دوباره تلاش کن.',
+          network: 'اتصال اینترنت را بررسی کن و دوباره تلاش کن.',
+          auth_unavailable: 'اتصال حساب کمی بعد دوباره در دسترس می‌شود.'
+        };
+        return setStatus(reasons[result.reason] || 'اتصال به ایتا انجام نشد. دوباره تلاش کن.', 'error');
+      }
+      setStatus(result.merged ? (result.snapshotCopied ? 'حساب ایتا به این حساب وصل شد و پیشرفت قبلی آن هم منتقل شد.' : 'حساب ایتا به این حساب وصل شد. پیشرفت قبلی دست‌نخورده باقی ماند.') : 'حساب ایتا به این حساب وصل شد.', 'success');
+      render();
+    } catch (error) {
+      setStatus(window.ArkidMessages.message(error), 'error');
+    } finally { setBusy(false); }
+  }
+
   async function signOut() {
     if (!auth || !configured) return;
     setBusy(true);
@@ -184,6 +247,10 @@
   }
 
   function init() {
+    window.addEventListener('arkid-eitaa-state', () => {
+      setMenuState(session?.user);
+      if (document.getElementById('arkidAuthDialog')?.open) render();
+    });
     const noticeOpen = document.getElementById('backupNoticeOpen');
     if (noticeOpen && !noticeOpen.dataset.bound) {
       noticeOpen.dataset.bound = 'true';
