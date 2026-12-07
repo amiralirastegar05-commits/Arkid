@@ -1,0 +1,115 @@
+/* ★ Arkid Avatar Studio — استودیوی آواتار پیکسلی (موبایل‌اول) */
+.avs[hidden]{display:none}
+.avs{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
+.avs-backdrop{position:absolute;inset:0;background:rgba(4,6,12,.72);backdrop-filter:blur(6px)}
+.avs-sheet{
+  position:relative;width:min(560px,100%);max-height:min(86vh,780px);display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#111726,#0a0e18);border:1px solid rgba(255,255,255,.10);
+  border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.55);color:#eef2f7;overflow:hidden;
+  font-family:inherit
+}
+.avs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 10px}
+.avs-head h2{margin:0;font-size:17px}
+.avs-head small{display:block;font-size:9px;letter-spacing:.26em;color:#4ee0c1;direction:ltr;margin-bottom:3px}
+.avs-x{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;border-radius:12px;
+  width:38px;height:38px;font-size:16px;cursor:pointer;flex:0 0 auto}
+.avs-x:hover{background:rgba(255,255,255,.10)}
+
+.avs-stage{display:flex;align-items:center;gap:16px;padding:6px 18px 14px}
+.avs-preview{
+  width:112px;height:112px;flex:0 0 auto;border-radius:22px;display:grid;place-items:center;
+  background:radial-gradient(120% 120% at 30% 0%,rgba(78,224,193,.22),rgba(17,23,38,.9));
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)
+}
+.avs-preview svg{width:88%;height:88%;image-rendering:pixelated}
+.avs-stage-info{min-width:0}
+.avs-stage-info b{display:block;font-size:14px}
+.avs-stage-info p{margin:4px 0 10px;font-size:11.5px;line-height:1.9;color:#9aa7be}
+.avs-quick{display:flex;gap:8px;flex-wrap:wrap}
+.avs-quick button{
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#dfe8f5;
+  border-radius:10px;padding:8px 12px;font:inherit;font-size:11.5px;cursor:pointer
+}
+.avs-quick button:hover{border-color:rgba(78,224,193,.4);color:#8df7e0}
+
+.avs-tabs{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
+.avs-tabs::-webkit-scrollbar{display:none}
+.avs-tab{
+  flex:0 0 auto;border:1px solid transparent;background:rgba(255,255,255,.04);color:#9aa7be;
+  padding:8px 14px;border-radius:999px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap
+}
+.avs-tab[aria-selected="true"]{background:rgba(78,224,193,.16);border-color:rgba(78,224,193,.45);color:#9ff6e6;font-weight:700}
+
+.avs-panel{padding:4px 14px 10px;overflow-y:auto;overscroll-behavior:contain;flex:1}
+.avs-group{margin-bottom:14px}
+.avs-group h3{margin:0 0 8px;font-size:11.5px;color:#9aa7be;font-weight:700;display:flex;align-items:center;gap:6px}
+.avs-group h3 span{color:#4ee0c1}
+.avs-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.avs-opt{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 7px;
+  border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);border-radius:14px;
+  color:#cfd9ea;font:inherit;font-size:10.5px;cursor:pointer;min-height:72px
+}
+.avs-opt:hover{border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.06)}
+.avs-opt[aria-pressed="true"]{border-color:#f5c518;background:rgba(245,197,24,.10);box-shadow:0 0 0 2px rgba(245,197,24,.12)}
+.avs-opt svg{width:40px;height:40px;image-rendering:pixelated}
+.avs-opt em{font-style:normal;line-height:1.5;text-align:center}
+.avs-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.avs-swatch{
+  width:38px;height:38px;border-radius:12px;border:2px solid transparent;cursor:pointer;position:relative;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)
+}
+.avs-swatch[aria-pressed="true"]{border-color:#f5c518;transform:translateY(-1px)}
+.avs-swatch span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#07110f;font-weight:900}
+
+.avs-foot{padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(8,11,20,.6)}
+.avs-save{
+  flex:1 1 160px;border:0;border-radius:13px;padding:13px 18px;font:inherit;font-weight:800;font-size:13.5px;
+  background:linear-gradient(135deg,#8df7e0,#4ee0c1);color:#07110f;cursor:pointer;box-shadow:0 12px 26px rgba(78,224,193,.22)
+}
+.avs-save:disabled{opacity:.6;cursor:progress}
+.avs-classic{
+  flex:1 1 150px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
+  color:#cfd9ea;border-radius:13px;padding:12px 14px;font:inherit;font-size:12px;cursor:pointer
+}
+.avs-classic:hover{border-color:rgba(255,255,255,.28)}
+.avs-status{flex:1 1 100%;margin:2px 0 0;min-height:16px;font-size:11px;color:#9aa7be}
+.avs-status[data-kind="ok"]{color:#8df7e0}
+.avs-status[data-kind="err"]{color:#ff8fa6}
+
+/* FAB داخل مودال آواتار کلاسیک */
+.avatar-studio-cta{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 14px;
+  padding:12px 14px;border-radius:14px;border:1px solid rgba(78,224,193,.4);
+  background:linear-gradient(135deg,rgba(78,224,193,.16),rgba(78,224,193,.05));
+  color:#9ff6e6;font:inherit;font-weight:800;font-size:12.5px;cursor:pointer
+}
+.avatar-studio-cta:hover{background:rgba(78,224,193,.22)}
+.avatar-studio-cta small{font-weight:500;color:#9aa7be;font-size:10.5px}
+
+@media (max-width:520px){
+  .avs{padding:0;align-items:flex-end}
+  .avs-sheet{width:100%;max-height:92vh;border-radius:22px 22px 0 0;border-bottom:0}
+  .avs-preview{width:96px;height:96px;border-radius:18px}
+  .avs-head{padding:14px 14px 8px}
+  .avs-stage{padding:4px 14px 12px;gap:12px}
+  .avs-panel{padding:2px 12px 8px}
+  .avs-opts{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:7px}
+}
+@media (prefers-reduced-motion:reduce){
+  .avs-sheet,.avs-opt,.avs-swatch{transition:none}
+}
+
+/* آواتار در جدول رکوردها (هم‌تراز با ساختار گرید موجود) */
+.au-rank-who{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.au-rank-who>.au-rank-av{flex:0 0 auto}
+.au-rank .au-rank-av{width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
+@media (max-width:520px){
+  .au-rank .au-rank-av{width:22px;height:22px}
+}
+
+/* آواتار در پنل حساب */
+.arkid-auth-account{display:grid;grid-template-columns:50px minmax(0,1fr);grid-template-rows:auto auto;gap:2px 12px;align-items:center}
+.arkid-auth-account>.arkid-auth-avatar{grid-row:1/3;width:50px;height:50px;border-radius:14px}
+.arkid-auth-account>strong{align-self:end}
+.arkid-auth-account>small{align-self:start;margin-top:0!important}
