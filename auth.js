@@ -89,7 +89,7 @@
     if (!dialog) return;
     const title = session ? 'حساب آرکید' : (mode === 'signup' ? 'ساخت حساب آرکید' : 'ورود به آرکید');
     const body = session ? `
-      <div class="arkid-auth-account"><strong>${esc(session.user?.user_metadata?.name || session.user?.user_metadata?.full_name || 'بازیکن آرکید')}</strong><small dir="ltr">${esc(typeof session.user?.email === 'string' && !session.user.email.endsWith('@users.arkid.app') ? session.user.email : 'ایتا · خودکار')}</small></div>
+      <div class="arkid-auth-account"><span class="arkid-auth-avatar pixel-avatar" id="arkidAuthAvatar" role="img" aria-label="آواتار شما"></span><strong>${esc(session.user?.user_metadata?.name || session.user?.user_metadata?.full_name || 'بازیکن آرکید')}</strong><small dir="ltr">${esc(typeof session.user?.email === 'string' && !session.user.email.endsWith('@users.arkid.app') ? session.user.email : 'ایتا · خودکار')}</small></div>
       <p class="arkid-auth-note">ورود شما فعال است. پیشرفت به‌طور پیش‌فرض محلی است. پشتیبان ابری دستی است و اطلاعات به‌طور خودکار ادغام نمی‌شوند.</p>
       <p class="arkid-auth-note">پیش از پشتیبان، بازی‌ها و برگه‌های دیگر را ببند. این داده‌ها به حساب فعلی تعلق خواهند گرفت.</p>
       <div class="arkid-auth-actions"><button class="arkid-auth-btn" id="arkidCloudUpload" type="button">پشتیبان ابری</button><a class="arkid-auth-btn" id="arkidCloudRestore" href="cloud/restore.html">بازیابی یا جایگزینی پیشرفت</a></div>
@@ -111,6 +111,8 @@
       <a class="arkid-auth-restore" href="cloud/restore.html">پیشرفت قبلی داری؟ بازیابی پشتیبان ←</a>`;
     dialog.innerHTML = `<section class="arkid-auth"><header class="arkid-auth-head"><div class="arkid-auth-brand"><span class="arkid-auth-icon" aria-hidden="true">✦</span><div><small dir="ltr">ARKID ACCOUNT</small><h2 id="arkidAuthTitle">${title}</h2></div></div><button class="arkid-auth-close" id="arkidAuthClose" type="button" aria-label="بستن">✕</button></header>${body}</section>`;
 
+    const avatarSlot = document.getElementById('arkidAuthAvatar');
+    if (avatarSlot && typeof window.arkidPaintAvatar === 'function') window.arkidPaintAvatar(avatarSlot);
     document.getElementById('arkidAuthClose').addEventListener('click', () => dialog.close());
     document.getElementById('arkidAuthToggle')?.addEventListener('click', () => {
       mode = mode === 'signup' ? 'signin' : 'signup';

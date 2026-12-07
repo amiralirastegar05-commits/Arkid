@@ -101,6 +101,54 @@ const ArkidAuth = {
     return result.data;
   },
 
+  // آواتار سفارشی فقط یک آبجکت کوچک JSON است (بدون فایل/تصویر).
+  // اگر ستون هنوز ساخته نشده باشد (Migration 007 اجرا نشده)، بی‌صدا رد می‌شود.
+  async saveAvatar(config) {
+    const client = this.getClient();
+    const { data: { session } } = await client.auth.getSession();
+    if (!session?.user) return { ok: false, reason: "no_session" };
+    const clean = ArkidAuth.sanitizeAvatar(config);
+    const { error } = await client
+      .from("profiles")
+      .update({ avatar_config: clean, updated_at: new Date().toISOString() })
+      .eq("id", session.user.id);
+    if (error) {
+      if (error.code === "42703" || /avatar_config/.test(error.message || "")) {
+        return { ok: false, reason: "migration_pending" };
+      }
+      throw error;
+    }
+    return { ok: true };
+  },
+
+  async getAvatar() {
+    const client = this.getClient();
+    const { data: { session } } = await client.auth.getSession();
+    if (!session?.user) return null;
+    const { data, error } = await client
+      .from("profiles")
+      .select("avatar_config")
+      .eq("id", session.user.id)
+      .maybeSingle();
+    if (error) {
+      if (error.code === "42703" || /avatar_config/.test(error.message || "")) return null;
+      throw error;
+    }
+    return ArkidAuth.sanitizeAvatar(data?.avatar_config);
+  },
+
+  sanitizeAvatar(config) {
+    if (!config || typeof config !== "object" || Array.isArray(config)) return null;
+    const fields = ["face", "skin", "eyes", "brows", "mouth", "hair", "hairColor", "outfit", "outfitColor", "accessory"];
+    const out = { v: 1 };
+    for (const field of fields) {
+      const value = config[field];
+      if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,16}$/.test(value)) return null;
+      out[field] = value;
+    }
+    return out;
+  },
+
   onAuthStateChange(callback) {
     return this.getClient().auth.onAuthStateChange(callback);
   },

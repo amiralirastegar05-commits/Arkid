@@ -1915,10 +1915,16 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
 <script src="arcade-polish.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="auth.css">
+<link rel="stylesheet" href="avatar-studio.css">
+<link rel="stylesheet" href="music-player.css">
+<link rel="stylesheet" href="open-world/open-world.css">
 <link rel="stylesheet" href="liquid-ui.css">
 <link rel="stylesheet" href="arkid-refresh.css">
 <script src="cloud/messages.js" defer></script>
 <script src="auth.js" defer></script>
+<script src="pixel-avatar.js"></script>
+<script src="avatar-studio.js"></script>
+<script src="music-player.js" defer></script>
 </head>
 <body>
 <section id="arkidEntryGate" hidden aria-labelledby="entryTitle">
@@ -2089,6 +2095,37 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
     <div class="grid" id="grid"></div>
   </section>
 
+  <!-- ============ جهان باز (Open World) ============ -->
+  <section class="openworld-section" id="openWorldSection" aria-labelledby="openWorldTitle">
+    <div class="ow-head">
+      <div>
+        <small>OPEN WORLD</small>
+        <h2 id="openWorldTitle">جهان‌های باز</h2>
+        <p>بازی‌هایی با ساختار آزاد و داستانی؛ جدا از بازی‌های کلاسیک آرکید و بدون تغییر در آن‌ها.</p>
+      </div>
+      <span class="ow-count" id="owCount" aria-label="تعداد بازی‌های جهان باز">۱ بازی فعال</span>
+    </div>
+    <a class="ow-card" href="open-world/nightfall.html" data-open-world="nightfall">
+      <span class="ow-card-media">
+        <span class="ow-live"><i aria-hidden="true"></i>در دسترس</span>
+        <img src="assets/open-world/nightfall-cover.jpg" alt="نایت‌فال — بندر نئون" loading="lazy" width="1280" height="800">
+      </span>
+      <span class="ow-card-body">
+        <span class="ow-card-kicker">
+          <span class="ow-chip hot">جهان باز</span>
+          <span class="ow-chip">رانندگی</span>
+          <span class="ow-chip">داستانی</span>
+        </span>
+        <span class="ow-card-title">نایت‌فال — بندر نئون<span>NIGHTFALL · NEON HARBOR</span></span>
+        <span class="ow-card-text">شهری بارانی با چراغ‌های نئون، گاراژ شخصی و مأموریت‌های آزاد. سوار شو و داستانت را در بندر نئون بساز.</span>
+        <span class="ow-card-cta">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          ورود به جهان باز
+        </span>
+      </span>
+    </a>
+  </section>
+
 </main>
 
 <footer>
@@ -2252,7 +2289,11 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
   <div class="about-card lg-glass" role="dialog" aria-modal="true" aria-labelledby="avatarHeading" tabindex="-1">
     <button class="about-close" data-close="avatarModal" type="button" aria-label="بستن انتخاب آواتار">✕</button>
     <h2 class="modal-title" id="avatarHeading">کاراکترت رو انتخاب کن</h2>
-    <p class="modal-sub">۱۲ کاراکتر کلاسیک + ۴ کاراکتر مخفی · یک هویت برای تمام بازی‌ها</p>
+    <p class="modal-sub">۱۲ کاراکتر کلاسیک + ۴ کاراکتر مخفی · یا آواتار سفارشی خودت را بساز</p>
+    <button class="avatar-studio-cta" id="openAvatarStudio" type="button" aria-haspopup="dialog">
+      <span aria-hidden="true">🎨</span>
+      <span>ساخت آواتار سفارشی <small>چهره، مو، لباس و اکسسوری</small></span>
+    </button>
     <div class="avatar-grid" id="avatarGrid" role="group" aria-label="آواتارهای پیکسلی"></div>
   </div>
 </div>
@@ -3012,8 +3053,34 @@ function trapOverlayKey(event) {
   return true;
 }
 
+const CUSTOM_AVATAR_KEY = 'arcade_avatar_custom_v1';
+function getCustomAvatar() {
+  try {
+    const raw = LS.get(CUSTOM_AVATAR_KEY, null);
+    if (!raw || !window.ArkidPixelAvatar) return null;
+    return window.ArkidPixelAvatar.normalize(raw);
+  } catch (e) { return null; }
+}
+function clearCustomAvatar(syncCloud) {
+  try { LS.remove(CUSTOM_AVATAR_KEY); } catch (e) {}
+  window.dispatchEvent(new CustomEvent('arkid-avatar-change', { detail: { config: null } }));
+  if (syncCloud && window.ArkidAuth && typeof window.ArkidAuth.saveAvatar === 'function') {
+    Promise.resolve(window.ArkidAuth.saveAvatar(null)).catch(() => {});
+  }
+}
 function paintAvatar(el, index) {
   if (!el) return;
+  const custom = el.dataset.presetOnly === 'true' ? null : getCustomAvatar();
+  if (custom && window.ArkidPixelAvatar) {
+    const key = 'custom:' + window.ArkidPixelAvatar.hash(custom);
+    if (el.dataset.avatar !== key) {
+      el.innerHTML = window.ArkidPixelAvatar.renderSVG(custom, { size: 96 });
+      el.dataset.avatar = key;
+      el.style.background = 'radial-gradient(circle at 30% 18%, #26314b, #0d1220 70%)';
+    }
+    el.setAttribute('aria-label', window.ArkidPixelAvatar.label(custom));
+    return;
+  }
   const avatar = ALL_AVATARS[index] || ALL_AVATARS[0];
   if (el.dataset.avatar !== avatar.id) {
     el.innerHTML = avatar.svg; el.dataset.avatar = avatar.id;
@@ -3021,6 +3088,12 @@ function paintAvatar(el, index) {
   }
   el.setAttribute('aria-label','آواتار ' + avatar.name);
 }
+window.arkidPaintAvatar = function (el) { paintAvatar(el, getProfile().avatar); };
+window.addEventListener('arkid-avatar-change', () => {
+  updateProfileUI(); updateHeaderProfile();
+  const openDialog = document.getElementById('arkidAuthDialog');
+  if (openDialog && openDialog.open) { /* پنل حساب توسط auth.js دوباره رندر می‌شود */ }
+});
 function profileLevelLabel(p, withIcon = false) {
   const title = getLevelTitle(p.level);
   return (withIcon ? title.icon + ' ' : '') + 'لول ' + faNum(p.level) + ' · ' + title.title;
@@ -3097,6 +3170,10 @@ function finishNameEdit(save, restoreFocus = false) {
 function bindProfileControls() {
   document.getElementById('profileChip').addEventListener('click',openProfileModal);
   document.getElementById('changeAvatarBtn').addEventListener('click',openAvatarModal);
+  document.getElementById('openAvatarStudio')?.addEventListener('click', () => {
+    if (typeof closeModal === 'function') closeModal('avatarModal');
+    if (window.ArkidAvatarStudio) window.ArkidAvatarStudio.open();
+  });
   document.getElementById('profileNameBtn').addEventListener('click',startNameEdit);
   const input = document.getElementById('profileNameInput');
   input.addEventListener('blur',() => finishNameEdit(true));
@@ -3112,6 +3189,7 @@ function bindProfileControls() {
     if (!button) return;
     const index = Number(button.dataset.avatarIndex);
     if (button.disabled || !Number.isInteger(index) || !isAvatarUnlocked(index)) return;
+    clearCustomAvatar(true);
     const p = getProfile(); p.avatar = index; saveProfile(p);
     updateProfileUI(); updateHeaderProfile(); closeModal('avatarModal');
   });
@@ -4828,18 +4906,22 @@ function openStats(){
 const avatarImageCache = Object.create(null);
 const avatarImagePending = Object.create(null);
 function getAvatarImage(avatarIdx) {
-  avatarIdx = Number.isInteger(avatarIdx) && ALL_AVATARS[avatarIdx] ? avatarIdx : 0;
-  if (avatarImageCache[avatarIdx]) return Promise.resolve(avatarImageCache[avatarIdx]);
-  if (avatarImagePending[avatarIdx]) return avatarImagePending[avatarIdx];
-  avatarImagePending[avatarIdx] = new Promise(resolve => {
-    // a.svg خودش ریشهٔ SVG دارد؛ از SVG تو‌در‌تو و viewBox نادرست پرهیز می‌شود.
-    const svgStr = ALL_AVATARS[avatarIdx].svg.replace('<svg ','<svg width="128" height="128" ');
+  const custom = getCustomAvatar();
+  const key = custom && window.ArkidPixelAvatar
+    ? 'custom:' + window.ArkidPixelAvatar.hash(custom)
+    : (Number.isInteger(avatarIdx) && ALL_AVATARS[avatarIdx] ? avatarIdx : 0);
+  const svgStr = custom && window.ArkidPixelAvatar
+    ? window.ArkidPixelAvatar.renderSVG(custom, { size: 128 })
+    : ALL_AVATARS[key].svg.replace('<svg ','<svg width="128" height="128" ');
+  if (avatarImageCache[key]) return Promise.resolve(avatarImageCache[key]);
+  if (avatarImagePending[key]) return avatarImagePending[key];
+  avatarImagePending[key] = new Promise(resolve => {
     const img = new Image();
     let url = '', blobURL = false;
     const finish = result => {
       if (blobURL) URL.revokeObjectURL(url);
-      if (result) avatarImageCache[avatarIdx] = result;
-      delete avatarImagePending[avatarIdx]; resolve(result);
+      if (result) avatarImageCache[key] = result;
+      delete avatarImagePending[key]; resolve(result);
     };
     img.onload = () => finish(img);
     img.onerror = () => finish(null);
@@ -4849,17 +4931,22 @@ function getAvatarImage(avatarIdx) {
       img.src = url;
     } catch(e) { finish(null); }
   });
-  return avatarImagePending[avatarIdx];
+  return avatarImagePending[key];
 }
-function drawAvatar(ctx, img, avatarIdx, x, y, size, frameColor = null) {
+function drawAvatar(ctx, img, avatarIdx, x, y, size, frameColor = null, custom = false) {
   const a = ALL_AVATARS[avatarIdx] || ALL_AVATARS[0];
   ctx.save();
   const grad = ctx.createLinearGradient(x - size/2,y - size/2,x + size/2,y + size/2);
-  grad.addColorStop(0,a.bg[0]); grad.addColorStop(1,a.bg[1]); ctx.fillStyle = grad;
+  if (custom) { grad.addColorStop(0,'#26314b'); grad.addColorStop(1,'#0d1220'); }
+  else { grad.addColorStop(0,a.bg[0]); grad.addColorStop(1,a.bg[1]); }
+  ctx.fillStyle = grad;
   ctx.beginPath(); ctx.arc(x,y,size/2,0,Math.PI * 2); ctx.fill();
   ctx.save(); ctx.beginPath(); ctx.arc(x,y,size/2 - 2,0,Math.PI * 2); ctx.clip();
   ctx.imageSmoothingEnabled = false;
-  if (img) ctx.drawImage(img,x - size*.38,y - size*.38,size*.76,size*.76);
+  if (img) {
+    const inset = custom ? size*.46 : size*.38;
+    ctx.drawImage(img,x - inset,y - inset,inset*2,inset*2);
+  }
   else {
     // fallback واقعیِ پیکسلی، حتی اگر مرورگر بارگذاری Image از Blob را محدود کند.
     const svg = new DOMParser().parseFromString(a.svg,'image/svg+xml'), scale = size*.76/16;
@@ -4915,7 +5002,7 @@ async function makeShareCard(game, tournament = null) {
     canvasRoundRect(x,36,36,1008,1008,28); x.stroke();
     x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.direction = 'ltr';
     x.fillStyle = '#f5c518'; x.font = '900 64px "Ali_Grapph", sans-serif'; x.fillText('ARCADE',540,120);
-    drawAvatar(x,avatarImage,profile.avatar,540,218,game ? 96 : 120,cosmetics.frameColor);
+    drawAvatar(x,avatarImage,profile.avatar,540,218,game ? 96 : 120,cosmetics.frameColor,!!getCustomAvatar());
     x.direction = 'rtl';
     await drawCosmeticName(x,profile.name,540,316,880,cosmetics);
     if (buildId !== shareBuildId || !document.getElementById('shareModal').classList.contains('show')) return;
@@ -6369,7 +6456,7 @@ function auFavorites(){const raw=LS.get('arcade_favorites',[]);return Array.isAr
 function auFavorite(id){const f=auFavorites();LS.set('arcade_favorites',f.includes(id)?f.filter(x=>x!==id):[...f,id]);auRenderPins();auEnhanceCards();playUI('click')}
 function auRenderPins(){const list=auFavorites().map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);auEl('auPins').hidden=!list.length;auEl('auPins').innerHTML='<h2>⭐ پین‌شده‌ها</h2>'+(list.length?'<div>'+list.map(g=>'<button type="button" class="recent-card" data-au="play" data-game="'+g.id+'"><span class="recent-card-cover">'+(COVERS[g.cover]?.()||'')+'</span><span class="recent-card-body"><b>'+esc(g.title)+'</b><small>'+faNum(getTop(g.id))+'</small></span></button>').join('')+'</div>':auEmpty('گربه منتظر اولین بازی محبوب توست!','انتخاب بازی','games'))}
 const auNames=['آرمان','نیکا','آوا','سامان','رها','کیان','ماهان','نیلوفر','بردیا','پرهام','سارا','دانیال','هانا','نوید','یلدا','مانی','آرین','سپهر','شیدا','باران','علی','مریم','سینا','نگار','پویا','روژان','رادین','ترانه','کسری','بیتا'];
-function auLeaderboard(id){const game=GAMES.find(g=>g.id===id)||GAMES.find(g=>getTop(g.id)>0)||GAMES[0];let bots;try{bots=JSON.parse(safeSessionGet('arcade_lb_'+game.id)||'null')}catch(_){}if(!Array.isArray(bots)||bots.length!==5||bots.some(b=>!b||typeof b.name!=='string'||!Number.isFinite(b.score)||b.score<0)){const random=auRandom(game.id),base=Math.max(100,getTop(game.id));const names=auNames.slice();bots=Array.from({length:5},()=>({name:names.splice(Math.floor(random()*names.length),1)[0],score:Math.round(base*(.4+random()*1.2))}));safeSessionSet('arcade_lb_'+game.id,JSON.stringify(bots))}const rows=[...bots.map(b=>({...b,me:false})),{name:getProfile().name,score:getTop(game.id),me:true}].sort((a,b)=>b.score-a.score);auEl('leaderboardModalBody').innerHTML='<label>بازی <select id="auLeaderboardGame">'+GAMES.map(g=>'<option value="'+g.id+'" '+(g.id===game.id?'selected':'')+'>'+esc(g.title)+'</option>').join('')+'</select></label><p class="au-ai-note">این جدول محلی است؛ پنج رقیب شبیه‌سازی‌شده‌اند، نه بازیکنان آنلاین. نمرات رقبا در این نشست ثابت می‌مانند.</p>'+(getTop(game.id)?'':auEmpty('هنوز رکوردی نداری؛ اولین امتیاز را ثبت کن.','بازی کن','play',''))+rows.map((row,i)=>'<div class="au-rank '+(row.me?'au-me':'')+'"><b>'+faNum(i+1)+'</b><span>'+esc(row.name)+(row.me?' (شما)':' · AI')+'</span><strong>'+faNum(row.score)+'</strong></div>').join('');auEl('auLeaderboardGame').onchange=e=>auLeaderboard(e.target.value);auEl('leaderboardModalBody').querySelector('[data-au=play]')?.setAttribute('data-game',game.id);auOpen('leaderboardModal')}
+function auLeaderboard(id){const game=GAMES.find(g=>g.id===id)||GAMES.find(g=>getTop(g.id)>0)||GAMES[0];let bots;try{bots=JSON.parse(safeSessionGet('arcade_lb_'+game.id)||'null')}catch(_){}if(!Array.isArray(bots)||bots.length!==5||bots.some(b=>!b||typeof b.name!=='string'||!Number.isFinite(b.score)||b.score<0)){const random=auRandom(game.id),base=Math.max(100,getTop(game.id));const names=auNames.slice();bots=Array.from({length:5},()=>({name:names.splice(Math.floor(random()*names.length),1)[0],score:Math.round(base*(.4+random()*1.2))}));safeSessionSet('arcade_lb_'+game.id,JSON.stringify(bots))}const rows=[...bots.map(b=>({...b,me:false})),{name:getProfile().name,score:getTop(game.id),me:true}].sort((a,b)=>b.score-a.score);auEl('leaderboardModalBody').innerHTML='<label>بازی <select id="auLeaderboardGame">'+GAMES.map(g=>'<option value="'+g.id+'" '+(g.id===game.id?'selected':'')+'>'+esc(g.title)+'</option>').join('')+'</select></label><p class="au-ai-note">این جدول محلی است؛ پنج رقیب شبیه‌سازی‌شده‌اند، نه بازیکنان آنلاین. نمرات رقبا در این نشست ثابت می‌مانند.</p>'+(getTop(game.id)?'':auEmpty('هنوز رکوردی نداری؛ اولین امتیاز را ثبت کن.','بازی کن','play',''))+rows.map((row,i)=>'<div class="au-rank '+(row.me?'au-me':'')+'"><b>'+faNum(i+1)+'</b>'+'<span class="au-rank-who">'+(row.me?'<span class="au-rank-av pixel-avatar" data-au-rank-avatar role="img" aria-label="آواتار شما"></span>':'')+esc(row.name)+(row.me?' (شما)':' · AI')+'</span><strong>'+faNum(row.score)+'</strong></div>').join('');auEl('leaderboardModalBody').querySelectorAll('[data-au-rank-avatar]').forEach(el=>paintAvatar(el,getProfile().avatar));auEl('auLeaderboardGame').onchange=e=>auLeaderboard(e.target.value);auEl('leaderboardModalBody').querySelector('[data-au=play]')?.setAttribute('data-game',game.id);auOpen('leaderboardModal')}
 function auEnhanceCards(){const f=auFavorites();auEl('grid').querySelectorAll('.card').forEach(card=>{const game=GAMES.find(g=>g.id===card.dataset.id);if(!game)return;let tools=card.querySelector('.au-card-tools');if(!tools){tools=document.createElement('div');tools.className='au-card-tools';tools.innerHTML='<button type="button" class="au-star" data-au="favorite" data-game="'+game.id+'" aria-label="پین کردن '+esc(game.title)+'">☆</button><button type="button" class="au-leader" data-au="leaderboard" data-game="'+game.id+'" aria-label="لیدربورد '+esc(game.title)+'">🏆</button>';card.append(tools);const light=document.createElement('div');light.className='au-light';card.append(light);card.classList.add('au-arrive');card.addEventListener('pointermove',e=>{if(!auMotion()||coarsePointerQuery.matches)return;const r=card.getBoundingClientRect();light.style.setProperty('--au-x',(e.clientX-r.left)+'px');light.style.setProperty('--au-y',(e.clientY-r.top)+'px')});card.addEventListener('pointerenter',()=>{auPrefetch(game);if(Date.now()-auLastHover>120){auLastHover=Date.now();playUI('hover')}});if(!card.hasAttribute('tabindex')){card.tabIndex=0;card.setAttribute('role','group');card.setAttribute('aria-label',game.title+'، '+game.genre+'؛ '+(getTop(game.id)>0?'رکورد '+faNum(getTop(game.id)):'هنوز رکوردی نیست')+'؛ Enter برای بازی');card.addEventListener('keydown',e=>{if(e.target===card&&e.key==='Enter'){e.preventDefault();auLoad(game)}})}}const star=tools.querySelector('.au-star');star.textContent=f.includes(game.id)?'★':'☆';star.setAttribute('aria-pressed',String(f.includes(game.id)))});}
 function auPrefetch(game){if(!game.available||AU.prefetched.has(game.file)||navigator.connection?.saveData)return;AU.prefetched.add(game.file);const link=document.createElement('link');link.rel='prefetch';link.href=game.file;document.head.append(link)}
 /* ★ انتقال بازی: درگاه رویداد پیش از launch؛ launch و reconcileReturn دست‌نخورده‌اند */
@@ -6502,7 +6589,7 @@ function auRunCommand(index){const c=AU.cmdRows[index];if(!c)return;closeModal('
 /* ★ راهنمای شروع: جایزه با marker قفل‌شده تنها یک‌بار */
 let auOnboard={step:0,name:'',avatar:0,favorites:[]};
 function auOnboarding(){auOnboard={step:0,name:getProfile().name,avatar:getProfile().avatar,favorites:auFavorites().slice(0,3)};auRenderOnboarding();auOpen('onboardingModal')}
-function auRenderOnboarding(){const s=auOnboard.step;auEl('onboardingModalBody').innerHTML='<div class="au-onboard-dots" aria-label="گام '+faNum(s+1)+' از '+faNum(4)+'">'+[0,1,2,3].map(i=>'<i class="'+(i===s?'au-current':'')+'"></i>').join('')+'</div><section class="au-onboard-step">'+(s===0?'<div class="au-empty">🎮<h3>به آرکید خوش اومدی!</h3><p>بازی کن، رکورد بزن و مجموعهٔ خودت را بساز.</p></div>':s===1?'<h3>آواتارت را انتخاب کن</h3><div class="au-avatar-grid">'+ALL_AVATARS.map((a,i)=>isAvatarUnlocked(i)?'<button type="button" data-au="onboard-avatar" data-index="'+i+'" aria-label="'+esc(a.name)+'" aria-pressed="'+(auOnboard.avatar===i)+'"><span class="pixel-avatar" data-au-avatar="'+i+'"></span></button>':'').join('')+'</div>':s===2?'<label>اسمت چیه؟ <input id="auOnboardName" maxlength="20" value="'+esc(auOnboard.name)+'"></label>':'<h3>یک تا سه بازی محبوب انتخاب کن</h3><div class="au-row">'+GAMES.map(g=>'<button type="button" data-au="onboard-favorite" data-game="'+g.id+'" aria-pressed="'+auOnboard.favorites.includes(g.id)+'">'+esc(g.title)+'</button>').join('')+'</div>')+'</section><div class="au-row">'+(s?auButton('قبلی','onboard-back'):'')+auButton(s===3?'شروع آرکید':'بعدی','onboard-next')+auButton('رد کن','onboard-skip')+'</div>';auEl('onboardingModalBody').querySelectorAll('[data-au-avatar]').forEach(el=>paintAvatar(el,Number(el.dataset.auAvatar)));const input=auEl('auOnboardName');if(input)input.oninput=()=>auOnboard.name=input.value}
+function auRenderOnboarding(){const s=auOnboard.step;auEl('onboardingModalBody').innerHTML='<div class="au-onboard-dots" aria-label="گام '+faNum(s+1)+' از '+faNum(4)+'">'+[0,1,2,3].map(i=>'<i class="'+(i===s?'au-current':'')+'"></i>').join('')+'</div><section class="au-onboard-step">'+(s===0?'<div class="au-empty">🎮<h3>به آرکید خوش اومدی!</h3><p>بازی کن، رکورد بزن و مجموعهٔ خودت را بساز.</p></div>':s===1?'<h3>آواتارت را انتخاب کن</h3><div class="au-avatar-grid">'+ALL_AVATARS.map((a,i)=>isAvatarUnlocked(i)?'<button type="button" data-au="onboard-avatar" data-index="'+i+'" aria-label="'+esc(a.name)+'" aria-pressed="'+(auOnboard.avatar===i)+'"><span class="pixel-avatar" data-au-avatar="'+i+'"></span></button>':'').join('')+'</div>':s===2?'<label>اسمت چیه؟ <input id="auOnboardName" maxlength="20" value="'+esc(auOnboard.name)+'"></label>':'<h3>یک تا سه بازی محبوب انتخاب کن</h3><div class="au-row">'+GAMES.map(g=>'<button type="button" data-au="onboard-favorite" data-game="'+g.id+'" aria-pressed="'+auOnboard.favorites.includes(g.id)+'">'+esc(g.title)+'</button>').join('')+'</div>')+'</section><div class="au-row">'+(s?auButton('قبلی','onboard-back'):'')+auButton(s===3?'شروع آرکید':'بعدی','onboard-next')+auButton('رد کن','onboard-skip')+'</div>';auEl('onboardingModalBody').querySelectorAll('[data-au-avatar]').forEach(el=>{el.dataset.presetOnly='true';paintAvatar(el,Number(el.dataset.auAvatar))});const input=auEl('auOnboardName');if(input)input.oninput=()=>auOnboard.name=input.value}
 async function auFinishOnboard(skip){if(!skip&&auOnboard.favorites.length===0){showToast('حداقل یک بازی انتخاب کن','⭐','');return}await economyAction(()=>{if(!skip){const p=getProfile();p.name=cleanProfileName(auOnboard.name);p.avatar=auOnboard.avatar;saveProfile(p);LS.set('arcade_favorites',auOnboard.favorites.slice(0,3))}if(LS.get('arcade_onboarded',false)!==true){LS.set('arcade_onboarded',true);addPoints(50,'خوش‌آمدگویی')}});closeModal('onboardingModal');updateProfileUI();updateHeaderProfile();auRenderPins()}
 /* ★ دنبالهٔ پیشرفته: مستقل از RAF قدیمی، با عمر زمانی و گرانش */
 let auTrail=null,auTrailFrame=0,auTrailParticles=[],auLastPointer=0;
