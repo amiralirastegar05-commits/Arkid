@@ -20,7 +20,7 @@ test('availability checks only upgrade unknown games and never downgrade a shipp
 });
 
 test('offline cache refreshes from the network first so a stale hub cannot persist',()=>{
- assert.match(sw,/arcade-2026-11-v35/);
+ assert.match(sw,/arcade-2026-11-v36/);
  const handler=sw.slice(sw.indexOf("if(!(/\\.(html|css|js|woff2?|ttf|otf)\$/i.test(url.pathname)"));
  const network=handler.indexOf('fetch(request,{cache:\'no-store\'})');
  const cached=handler.indexOf('cache.match(key.href)');

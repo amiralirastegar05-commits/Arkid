@@ -17,7 +17,8 @@
     repeatOne: false,
     open: false,
     mounted: false,
-    audio: null
+    audio: null,
+    fab: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -55,16 +56,16 @@
       '<div class="amp-seek"><input id="ampSeek" type="range" min="0" max="1000" value="0" step="1" aria-label="جای پخش" disabled></div>' +
       '<div class="amp-times"><span id="ampNow">۰:۰۰</span><span id="ampDur">۰:۰۰</span></div>' +
       '<div class="amp-controls">' +
-        '<button type="button" data-amp="shuffle" class="amp-toggle" aria-pressed="false" aria-label="پخش درهم" title="پخش درهم">🔀</button>' +
-        '<button type="button" data-amp="prev" aria-label="قبلی" title="قبلی">⏮</button>' +
-        '<button type="button" data-amp="play" class="amp-play" aria-label="پخش" title="پخش/توقف">▶</button>' +
-        '<button type="button" data-amp="next" aria-label="بعدی" title="بعدی">⏭</button>' +
-        '<button type="button" data-amp="repeat" class="amp-toggle" aria-pressed="false" aria-label="تکرار یک آهنگ" title="تکرار یک آهنگ">🔁</button>' +
+        '<button type="button" data-amp="shuffle" class="amp-toggle" aria-pressed="false" aria-label="پخش درهم" title="پخش درهم"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17 3l4 4-4 4V8h-2.2c-1 0-1.6.4-2.3 1.3l-1.2 1.6-1.2-1.6C9.2 8.2 8.2 8 7 8H3V6h4c1.7 0 3.1.3 4.4 1.9l.6.8.6-.8C13.9 6.3 15.3 6 17 6V3zM3 16h4c1.2 0 2.2-.2 3.1-1.3l1.2-1.6 1.2 1.6c.7.9 1.3 1.3 2.3 1.3H17v-3l4 4-4 4v-3h-2.2c-1.7 0-3.1-.3-4.4-1.9l-.6-.8-.6.8C7.9 18.7 6.5 19 4.8 19H3v-3z"/></svg></button>' +
+        '<button type="button" data-amp="prev" aria-label="قبلی" title="قبلی"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.5 5h2v14h-2zM20 5v14L9.5 12z"/></svg></button>' +
+        '<button type="button" data-amp="play" class="amp-play" aria-label="پخش" title="پخش/توقف"><svg class="amp-i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg><svg class="amp-i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>' +
+        '<button type="button" data-amp="next" aria-label="بعدی" title="بعدی"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5h2v14h-2zM4 5v14L14.5 12z"/></svg></button>' +
+        '<button type="button" data-amp="repeat" class="amp-toggle" aria-pressed="false" aria-label="تکرار یک آهنگ" title="تکرار یک آهنگ"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>' +
       '</div>' +
-      '<div class="amp-volume"><span aria-hidden="true">🔊</span><input id="ampVolume" type="range" min="0" max="100" value="80" aria-label="بلندی صدا"></div>' +
+      '<div class="amp-volume"><span aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h3l5-4v14l-5-4H4V9zm12.5-1.6a6 6 0 010 9.2l-1.4-1.4a4 4 0 000-6.4l1.4-1.4zM14.7 9.6a3 3 0 010 4.8l-1.4-1.4a1 1 0 000-2l1.4-1.4z"/></svg></span><input id="ampVolume" type="range" min="0" max="100" value="80" aria-label="بلندی صدا"></div>' +
       '<ul class="amp-list" id="ampList" aria-label="فهرست آهنگ‌ها"></ul>' +
       '<div class="amp-actions">' +
-        '<label class="amp-add">➕ افزودن موسیقی<input id="ampInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.opus" multiple hidden></label>' +
+        '<label class="amp-add"><span class="amp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></span> افزودن موسیقی<input id="ampInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.oga,.m4a,.aac,.opus" multiple hidden></label>' +
         '<button type="button" data-amp="clear">پاک کردن فهرست</button>' +
       '</div>' +
       '<p class="amp-note">فایل‌ها فقط در همین دستگاه پخش می‌شوند؛ نه آپلود می‌شوند و نه آدرسشان ذخیره می‌شود. با بستن صفحه فهرست پاک می‌شود.</p>' +
@@ -85,6 +86,7 @@
     host.dataset.state = 'idle';
     host.innerHTML = html;
     document.body.appendChild(host);
+    state.fab = host.querySelector('.amp-fab');
     state.mounted = true;
 
     var savedVolume = 80;
@@ -108,7 +110,54 @@
       setPlayIcon(false);
     });
 
+    dockToHeader();
     paintList();
+  }
+
+  /* ★ در صفحه‌های بازی: دکمهٔ موزیک مینیمال و چسبیده به نوار بالا (کنار دکمهٔ توقف/خانه) */
+  var dockedToHeader = false;
+  function dockToHeader() {
+    if (root.ARKID_MUSIC_DOCK !== 'header') return false;
+    var fab = state.fab;
+    var panel = $('ampPanel');
+    if (!fab || !panel) return false;
+    fab.classList.add('amp-fab-mini');
+    var header = document.querySelector('header, .game-header, .top-bar, .topbar');
+    var host = $('arcadeMusicPlayer');
+    if (header) {
+      var spacer = header.querySelector('.header-spacer');
+      if (spacer) header.insertBefore(fab, spacer); else header.appendChild(fab);
+      /* اگر نوار بالای بازی در این لحظه پنهان است، دکمه را شناور نگه می‌داریم */
+      if (fab.getBoundingClientRect().width >= 8) {
+        document.body.appendChild(panel);
+        panel.classList.add('amp-panel-docked');
+        /* دکمه از میزبان بیرون رفته؛ کلیکش را مستقیم وصل می‌کنیم */
+        if (!fab.dataset.ampBound) {
+          fab.addEventListener('click', onClick);
+          fab.dataset.ampBound = '1';
+        }
+        dockedToHeader = true;
+        window.addEventListener('resize', placeDockedPanel, { passive: true });
+        window.addEventListener('scroll', placeDockedPanel, { passive: true });
+        return true;
+      }
+      if (host) host.appendChild(fab);
+    }
+    /* بازی بدون نوار بالای قابل‌دیدن: دکمهٔ کوچک شناور پایین-چپ */
+    if (host) host.classList.add('amp-solo');
+    return false;
+  }
+  function placeDockedPanel() {
+    var panel = $('ampPanel'), fab = state.fab;
+    if (!panel || !dockedToHeader || panel.hidden || !fab) return;
+    var r = fab.getBoundingClientRect();
+    var width = panel.offsetWidth || Math.min(330, window.innerWidth - 20);
+    var left = Math.round(r.right - width);
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+    panel.style.top = Math.round(r.bottom + 8) + 'px';
+    panel.style.left = left + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
   }
 
   function onClick(event) {
@@ -142,8 +191,9 @@
     if (!host) return;
     state.open = typeof force === 'boolean' ? force : !state.open;
     $('ampPanel').hidden = !state.open;
+    if (state.open) placeDockedPanel();
     host.classList.toggle('amp-open', state.open);
-    host.querySelector('.amp-fab').setAttribute('aria-expanded', String(state.open));
+    if (state.fab) state.fab.setAttribute('aria-expanded', String(state.open));
     if (state.open) setStatus(state.files.length ? 'آمادهٔ پخش' : 'از دستگاهت موسیقی اضافه کن');
   }
 
@@ -157,7 +207,7 @@
   function setPlayIcon(playing) {
     var button = document.querySelector('[data-amp="play"]');
     if (button) {
-      button.textContent = playing ? '❚❚' : '▶';
+      button.classList.toggle('is-playing', !!playing);
       button.setAttribute('aria-label', playing ? 'توقف' : 'پخش');
     }
     var host = $('arcadeMusicPlayer');
