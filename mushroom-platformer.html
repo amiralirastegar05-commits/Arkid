@@ -346,8 +346,9 @@ main {
 <link rel="stylesheet" href="game-landing.css">
 <script src="arcade-polish.js" data-icons-only defer></script>
 <link rel="stylesheet" href="music-player.css">
+<script>window.ARKID_MUSIC_DOCK='header';</script>
+<script src="arcade-identity.js" defer></script>
 <script src="music-player.js" defer></script>
-<style>.amp{--amp-bottom:14px}</style>
 </head>
 <body>
 
@@ -931,6 +932,17 @@ main {
   const POWER_TYPES = ['mushroom', 'star', 'feather', 'clock'];
   const POWER_NAMES = { mushroom: 'قارچ غول‌پیکر!', star: 'نامیرایی!', feather: 'پرش سه‌گانه!', clock: 'زمان آهسته!' };
   const POWER_COLORS = { mushroom: '#ff5252', star: '#ffd54a', feather: '#5fe0a0', clock: '#6ec6ff' };
+  /* ★ محتویات جعبه‌های ؟: تصادفیِ وزن‌دار با seed همان مرحله
+     empty = پوچ، coin = یک سکه، coins = سه سکه، gem = امتیاز، life = جان اضافه */
+  function rollBlockContents(rnd) {
+    const t = rnd();
+    if (t < 0.22) return 'empty';
+    if (t < 0.47) return 'coin';
+    if (t < 0.60) return 'coins';
+    if (t < 0.70) return 'gem';
+    if (t < 0.77) return 'life';
+    return POWER_TYPES[Math.floor(rnd() * POWER_TYPES.length) % POWER_TYPES.length];
+  }
 
   function biomeAt(wl, x) {
     if (wl.mode === 'adventure' && wl.level % 5 !== 0) return (wl.level - 1) % 4; /* هر مرحلهٔ مضرب ۵ = فینال ترکیبی */
@@ -1076,11 +1088,15 @@ main {
             for (let k = 0; k < 3; k++) addSpawn({ kind: 'coin', x: ex + 2 + k * 32, y: py - 32 });
             if (diff > 1.0 && r() < 0.35) addSpawn({ kind: 'shroom', x: ex + 20, y: py - 30, x0: ex - 14, x1: ex + 54 });
           } else if (roll < hazard + 0.32) {
-            const n = ri(3, 5), by = y - 130, bi = ri(0, n - 1);
+            const n = ri(3, 5), by = y - 130;
+            /* گاهی یک و گاهی دو جعبهٔ ؟ در همین ردیف؛ هر جعبه محتوای خودش را دارد */
+            const blockCount = Math.min(n, r() < 0.4 ? 2 : 1);
+            const slots = new Set();
+            while (slots.size < blockCount) slots.add(ri(0, n - 1));
             for (let k = 0; k < n; k++) {
-              const isBlock = (k === bi);
+              const isBlock = slots.has(k);
               wl.bricks.push({ x: ex + k * 36, y: by, w: 36, h: 36, kind: isBlock ? 'block' : 'brick', used: false, broken: false, bump: 0,
-                               contents: isBlock && r() < 0.18 ? POWER_TYPES[ri(0, 3)] : 'coin' });
+                               contents: isBlock ? rollBlockContents(r) : 'coin' });
             }
           } else if (roll < hazard + 0.45) {
             for (let k = 0; k < 5; k++) addSpawn({ kind: 'coin', x: ex + k * 28, y: y - 44 - (r() < 0.0 ? 0 : 0) });
@@ -1234,8 +1250,27 @@ main {
       s.bump = 8;
       if (!s.used) {
         s.used = true;
-        if (s.contents === 'coin') { collectCoin(wl, s.x + 18, s.y - 6); }
-        else {
+        const cx = s.x + 18, top = s.y - 10;
+        if (s.contents === 'coin') { collectCoin(wl, cx, s.y - 6); }
+        else if (s.contents === 'coins') {
+          for (let k = 0; k < 3; k++) collectCoin(wl, s.x + 6 + k * 12, s.y - 12 - k * 3);
+          floatText(wl, cx, top, 'سه سکه!', '#ffd700', 14);
+        } else if (s.contents === 'gem') {
+          wl.score += 150;
+          burst(wl, cx, s.y, 12, ['#8df7e0', '#4ee0c1', '#ffffff'], 4, 1);
+          floatText(wl, cx, top, '+۱۵۰ امتیاز', '#8df7e0', 15);
+          Snd.power();
+        } else if (s.contents === 'life') {
+          wl.lives++;
+          puff(wl, cx, s.y + 8, 6);
+          burst(wl, cx, s.y, 10, ['#ff8fa6', '#ff5252', '#fff'], 3, 1);
+          floatText(wl, cx, top, '+۱ جان', '#ff8fa6', 15);
+          Snd.power();
+        } else if (s.contents === 'empty') {
+          puff(wl, cx, s.y + 10, 5);
+          floatText(wl, cx, top, 'پوچ!', '#9aa7be', 13);
+          Snd.bump();
+        } else {
           const u = wl.powers.obtain();
           if (u) { u.x = s.x + 4; u.y = s.y; u.type = s.contents; u.t = 0; u.rec = null; u.rise = 34; Snd.power(); }
         }

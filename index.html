@@ -1908,6 +1908,17 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
 @media(max-width:768px){.card-cover{aspect-ratio:3/4}.bottom-nav{bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:600px){.hero{padding-top:36px}.hub-toast,.points-toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}.xp-toast-stack{bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
 @media(max-width:480px){.bottom-nav{bottom:calc(16px + env(safe-area-inset-bottom,0px))}}
+/* ★ نوار پایین جمع‌شونده: با اسکرول به پایین برچسب‌ها جمع می‌شوند و فقط آیکون می‌ماند */
+.bottom-nav{transition:width .34s var(--ease-out,cubic-bezier(.22,.61,.36,1))}
+.bottom-nav-inner{transition:padding .3s var(--ease-out,cubic-bezier(.22,.61,.36,1)),gap .3s var(--ease-out,cubic-bezier(.22,.61,.36,1))}
+.nav-item{transition:padding .3s var(--ease-out,cubic-bezier(.22,.61,.36,1)),gap .3s var(--ease-out,cubic-bezier(.22,.61,.36,1)),background .2s,color .2s}
+.nav-item>span{display:block;max-height:14px;opacity:1;transform:translateY(0);overflow:hidden;transition:max-height .3s var(--ease-out,cubic-bezier(.22,.61,.36,1)),opacity .18s ease,transform .3s var(--ease-out,cubic-bezier(.22,.61,.36,1))}
+.bottom-nav.nav-compact{width:min(296px,calc(100vw - 40px))}
+.bottom-nav.nav-compact .nav-item{padding:11px 4px 10px;gap:0}
+.bottom-nav.nav-compact .nav-item>span{max-height:0;opacity:0;transform:translateY(7px)}
+.bottom-nav.nav-compact .bottom-nav-inner{padding:5px}
+@media (prefers-reduced-motion:reduce){.bottom-nav,.bottom-nav-inner,.nav-item,.nav-item>span{transition:none!important}}
+.au-no-motion .bottom-nav,.au-no-motion .bottom-nav-inner,.au-no-motion .nav-item,.au-no-motion .nav-item>span{transition:none!important}
 @media(prefers-reduced-motion:reduce){.hero-title,.hero-line,.soon-badge,.card.skeleton::after,.levelup-ring,.about-modal .about-icon{animation:none!important}.levelup-confetti{display:none!important}body.crt-mode::after{display:none!important}}
 
 </style>
@@ -6681,6 +6692,47 @@ updatePointsUI(); applyCosmetics(); setupBanners();
 /* ★ پولیش: اتصال افزونهٔ آیکون/ذخیره به مودال و توست هاب */
 window.__arcadeModal = { showModal, closeModal }; window.__arcadeToast = showToast;
 
+
+/* ★ نوار پایین: با اسکرول به پایین فقط آیکون‌ها، با اسکرول به بالا دوباره برچسب‌ها */
+(function(){
+  const nav = document.getElementById('bottomNav');
+  if (!nav) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let lastY = Math.max(0, window.scrollY || 0), compact = false, ticking = false;
+  function placeIndicator(){
+    const inner = nav.querySelector('.bottom-nav-inner'), ind = nav.querySelector('.nav-indicator');
+    const act = nav.querySelector('.nav-item.active');
+    if (!inner || !ind || !act) return;
+    const ir = inner.getBoundingClientRect(), ar = act.getBoundingClientRect();
+    ind.style.width = ar.width + 'px';
+    ind.style.transform = 'translateX(' + (ar.left - ir.left) + 'px)';
+  }
+  function apply(next){
+    if (next === compact) return;
+    compact = next;
+    nav.classList.toggle('nav-compact', compact);
+    nav.dataset.compact = compact ? '1' : '0';
+    if (reduce.matches) placeIndicator(); else setTimeout(placeIndicator, 350);
+  }
+  function evaluate(){
+    ticking = false;
+    const y = Math.max(0, window.scrollY || 0);
+    const dy = y - lastY;
+    if (y <= 60) { lastY = y; apply(false); return; }
+    if (Math.abs(dy) < 8) return;
+    lastY = y;
+    apply(dy > 0);
+  }
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(evaluate);
+  }, { passive: true });
+  window.addEventListener('resize', () => setTimeout(placeIndicator, 400), { passive: true });
+  nav.addEventListener('click', () => setTimeout(placeIndicator, 380));
+  /* اگر کاربر با کلید یا لمس تا بالای صفحه برگشت، برچسب‌ها فوراً برگردند */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) evaluate(); });
+})();
 })();
 </script>
 <script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a507ed890d3f297b',t:'MTc5MzAwMTYzMg=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a53c14901e92f3b8',t:'MTc5MzU0ODQ5MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a53c14901e92f3b8',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="cloud/arcade-auth.js"></script>

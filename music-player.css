@@ -14,6 +14,8 @@
   direction:rtl
 }
 .amp-fab{
+  --amp-gold:#f5c518;
+  --amp-teal:#4ee0c1;
   display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 16px 0 13px;
   border:1px solid rgba(245,197,24,.42);border-radius:999px;
   background:linear-gradient(140deg,rgba(22,30,48,.96),rgba(10,14,24,.96));
@@ -29,16 +31,46 @@
 .amp[data-state="playing"] .amp-eq i:nth-child(3){animation-delay:.36s}
 @keyframes amp-eq{0%,100%{height:5px}50%{height:15px}}
 
-.amp-panel{box-sizing:border-box;
+.amp-panel{
+  --amp-gold:#f5c518;
+  --amp-teal:#4ee0c1;
+  box-sizing:border-box;
   position:absolute;left:0;bottom:calc(100% + 10px);width:min(342px,calc(100vw - 28px));
   max-height:min(70vh,540px);overflow-y:auto;overscroll-behavior:contain;
   padding:14px 14px 12px;border-radius:20px;
+  font-family:'ArkidPlayer',Tahoma,'Segoe UI',system-ui,sans-serif;
   background:linear-gradient(180deg,#111a2c,#080d18);
   border:1px solid var(--amp-line);
   box-shadow:0 26px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);
+  color:#e8eef7;
   animation:amp-in .2s var(--ease-out,ease-out)
 }
+/* بعضی بازی‌ها رنگ متن تیره یا استایل سراسری دکمه دارند؛ پنل باید خوانا بماند */
+.amp-panel p,.amp-panel span,.amp-panel label,.amp-panel b,.amp-panel small,.amp-panel h2{color:inherit}
+.amp-panel button{color:#e8eef7}
+.amp-panel .amp-head small{color:var(--amp-teal)}
+.amp-panel .amp-meta b{color:#fff}
+.amp-panel .amp-meta small{color:#93a1b8}
+.amp-panel .amp-meta small[data-kind="err"]{color:#ff8fa6}
+.amp-panel .amp-meta small[data-kind="warn"]{color:#ffd479}
 .amp-panel[hidden]{display:none}
+/* آیکن‌ها و ارقام زمان باید از فونت سیستمی بیایند (فونت پیکسلی این گلیف‌ها را ندارد) */
+.amp-panel .amp-controls button,.amp-panel .amp-close,.amp-panel .amp-art,
+.amp-panel .amp-volume>span,.amp-panel .amp-ico{
+  font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji','Segoe UI Symbol',system-ui,sans-serif;
+  font-weight:400
+}
+.amp-panel .amp-times,.amp-panel .amp-times span{
+  font-family:'ArkidPlayer',Tahoma,'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  font-size:11px;letter-spacing:.02em
+}
+.amp-panel .amp-ico svg{width:13px;height:13px;fill:currentColor;vertical-align:-2px}
+.amp-panel .amp-volume>span svg{width:16px;height:16px;fill:currentColor}
+/* آیکون‌های پخش/بعدی/قبلی به‌صورت SVG تا روی هر دستگاهی درست دیده شوند */
+.amp-panel .amp-controls svg{width:20px;height:20px;display:block;margin:auto;fill:currentColor;pointer-events:none}
+.amp-panel .amp-play .amp-i-pause{display:none}
+.amp-panel .amp-play.is-playing .amp-i-play{display:none}
+.amp-panel .amp-play.is-playing .amp-i-pause{display:block}
 @keyframes amp-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 .amp-head{background:none;border:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -119,3 +151,34 @@
   .amp-panel{animation:none}
   .amp[data-state="playing"] .amp-eq i{animation:none;height:11px}
 }
+
+/* ★ نسخهٔ مینیمال دکمه در نوار بالای بازی‌ها */
+.amp-fab-mini{
+  width:40px;height:40px;min-height:40px;padding:0;gap:0;justify-content:center;
+  border-radius:12px;box-shadow:none;background:rgba(255,255,255,.05);border-color:rgba(245,197,24,.30)
+}
+.amp-fab-mini .amp-fab-text{display:none}
+.amp-fab-mini .amp-eq{height:16px;gap:3px}
+.amp-fab-mini .amp-eq i{width:4px;opacity:.95}
+/* محافظت از ظاهر دکمه در برابر استایل سراسری دکمه‌های بعضی بازی‌ها */
+button.amp-fab-mini{background:rgba(255,255,255,.05)!important;color:#f7e7b0!important}
+button.amp-fab-mini .amp-eq i{background:#f5c518!important}
+.amp-fab-mini:hover{border-color:rgba(245,197,24,.6);background:rgba(245,197,24,.10)}
+/* پنل شناور وقتی دکمه داخل نوار بالاست */
+.amp-panel-docked{
+  position:fixed;left:auto;bottom:auto;right:10px;top:58px;z-index:100002;
+  width:min(330px,calc(100vw - 20px));max-height:min(68vh,500px)
+}
+@media (max-width:520px){
+  .amp-fab-mini{width:38px;height:38px;min-height:38px}
+  .amp-panel-docked{width:min(320px,calc(100vw - 16px))}
+}
+
+/* ★ اگر بازی نوار بالای قابل‌دیدن نداشت: دکمهٔ مینیمال شناور پایین-چپ با پس‌زمینهٔ شیشه‌ای تیره */
+.amp.amp-solo{--amp-bottom:16px}
+.amp.amp-solo .amp-fab{
+  background:linear-gradient(140deg,rgba(22,30,48,.96),rgba(10,14,24,.96))!important;
+  color:#f7e7b0!important;border:1px solid rgba(245,197,24,.42)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.45)!important
+}
+.amp.amp-solo .amp-fab-mini{border-radius:12px}
