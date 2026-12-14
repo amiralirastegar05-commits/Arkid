@@ -7,7 +7,9 @@
   var SEEN_KEY = "arkid_ann_seen_at";
   var NOTIFIED_KEY = "arkid_ann_notified_at";
   var MODAL_ID = "inboxModal";
-  var state = { tab: "ann", items: [], admin: false, loading: false, source: "cache", error: "", busy: false };
+  var state = { tab: "ann", items: [], admin: false, loading: false, source: "cache", error: "", busy: false, composer: false };
+  var TAP_WINDOW_MS = 3500, TAP_COUNT = 5;
+  var taps = { count: 0, last: 0 };
   var pollTimer = 0;
 
   function api() {
@@ -194,15 +196,17 @@
             (item.pinned ? "<span>📌 سنجاق‌شده</span>" : "") +
             "<span>" + esc(faDate(item.published_at)) + "</span>" +
             (item.link ? '<a href="' + esc(item.link) + '" target="_blank" rel="noopener">لینک</a>' : "") +
-            (state.admin ? '<button class="inbox-del" type="button" data-inbox-del="' + esc(item.id) + '">حذف</button>' : "") +
+            (state.admin && state.composer ? '<button class="inbox-del" type="button" data-inbox-del="' + esc(item.id) + '">حذف</button>' : "") +
           "</div>" +
         "</article>";
       });
     }
-    if (state.admin) html += adminForm();
-    else if (!state.loading) {
-      html += '<p class="inbox-hint">این بخش را مدیر آرکید پر می‌کند. اگر تو مدیر هستی، با همان حساب وارد شو: ' +
-        '<button class="inbox-publish" type="button" data-inbox-login="1" style="padding:6px 12px;font-size:11px;margin-inline-start:6px">ورود به حساب</button></p>';
+    if (state.composer) {
+      if (state.admin) html += adminForm();
+      else {
+        html += '<p class="inbox-hint">برای نوشتن اعلان باید با حساب مدیر وارد شوی (پروفایل ← حساب). ' +
+          'اگر حساب مدیر را وارد کردی و این پیام ماند، یک‌بار پنجره را ببند و باز کن.</p>';
+      }
     }
     body.innerHTML = html;
   }
@@ -254,9 +258,16 @@
     state.admin = a && a.isAdmin ? await a.isAdmin() : false;
   }
 
+  function onKeydown(event) {
+    if (event.key !== "Escape") return;
+    var modal = document.getElementById(MODAL_ID);
+    if (modal && modal.classList.contains("show")) close();
+  }
+
   function open() {
     ensureModal();
     state.tab = "ann";
+    document.addEventListener("keydown", onKeydown);
     var modal = document.getElementById(MODAL_ID);
     try {
       var h = hub();
@@ -347,24 +358,48 @@
     }
   }
 
+  function registerTitleTap() {
+    var now = Date.now();
+    if (now - taps.last > TAP_WINDOW_MS) taps.count = 0;
+    taps.last = now;
+    taps.count += 1;
+    if (taps.count < TAP_COUNT) return;
+    taps.count = 0;
+    unlockComposer();
+  }
+
+  function unlockComposer() {
+    if (state.composer) return;
+    state.composer = true;
+    toast("پنل مدیر باز شد", "🔓");
+    render();
+    refreshAdmin().then(function () { render(); });
+  }
+
   function onClick(event) {
+    if (event.target.closest("[data-close]") || event.target.classList.contains("about-backdrop")) {
+      close();
+      return;
+    }
+    if (event.target.closest("#inboxTitle")) {
+      registerTitleTap();
+      return;
+    }
     var tab = event.target.closest("[data-inbox-tab]");
     if (tab) { switchTab(tab.dataset.inboxTab); return; }
     var publishBtn = event.target.closest("[data-inbox-publish]");
     if (publishBtn) { publish(publishBtn); return; }
     var del = event.target.closest("[data-inbox-del]");
     if (del) { removeItem(del.dataset.inboxDel); return; }
-    if (event.target.closest("[data-inbox-login]")) {
-      var accountBtn = document.getElementById("arkidAccountButton");
-      if (accountBtn) { accountBtn.click(); return; }
-      var h = hub();
-      try { if (h && typeof h.openProfileModal === "function") h.openProfileModal(); } catch (err) {}
-      return;
-    }
+
   }
 
   function boot() {
     ensureModal();
+    try {
+      var query = new URLSearchParams(location.search);
+      if (query.get("admin") === "1" || location.hash === "#admin") state.composer = true;
+    } catch (err) {}
     updateBadge();
     // اولین بار: اعلان‌ها را بگیر و اگر تازه بود، نوتیفیکیشن درون‌اپی بده
     load({ force: false }).then(function () {
