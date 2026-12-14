@@ -63,6 +63,17 @@ test("hub wires the bell to the inbox and keeps the achievements tab working", a
   assert.match(inbox, /openAchievements\(\)/);
   assert.match(inbox, /data-inbox-publish/);
   assert.match(inbox, /arkid_ann_seen_at/);
+  // پنل مدیر در دید عموم نیست: نه فرم، نه دکمهٔ ورود، نه راهنما
+  assert.doesNotMatch(inbox, /data-inbox-login/);
+  assert.match(inbox, /var state = \{[^}]*composer: false/);
+  assert.match(inbox, /if \(state\.composer\) \{/);
+  assert.match(inbox, /state\.admin && state\.composer/);
+  // قفل مخفی: پنج ضربه روی عنوان یا لینک ?admin=1
+  assert.match(inbox, /TAP_COUNT = 5/);
+  assert.match(inbox, /query\.get\("admin"\) === "1"/);
+  // بستن پنجره: ضربدر، پس‌زمینه، Esc
+  assert.match(inbox, /event\.target\.closest\("\[data-close\]"\).*about-backdrop/);
+  assert.match(inbox, /event\.key !== "Escape"/);
 });
 
 test("runtime adds an offline pill and a back-button guard on every page", async () => {
@@ -77,7 +88,7 @@ test("runtime adds an offline pill and a back-button guard on every page", async
     assert.match(html, /arcade-runtime\.js/, page + " must load the runtime script");
   }
   const sw = await read("sw.js");
-  assert.match(sw, /arcade-2026-11-v37/);
+  assert.match(sw, /arcade-2026-11-v38/);
   assert.match(sw, /'arcade-inbox\.js'/);
   assert.match(sw, /'arcade-runtime\.js'/);
   assert.match(sw, /'cloud\/announcements\.js'/);
