@@ -2047,15 +2047,6 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
     <button class="messenger-trigger" id="heroMessengersBtn" type="button" aria-haspopup="dialog" aria-controls="messengersModal">💬 آرکید در پیام‌رسان‌ها</button>
       <button class="menu-btn" id="startTournamentBtn" type="button" aria-haspopup="dialog" aria-controls="tournamentModal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v5a4 4 0 0 1-8 0V3zM8 5H4v2a4 4 0 0 0 4 4M16 5h4v2a4 4 0 0 1-4 4M12 12v6M8 21h8M9 18h6v3"/></svg><span>مسابقه جدید</span></button>
           <button type="button" data-au="settings">تنظیمات</button></div>
-<section class="banners-section" id="bannersSection" aria-labelledby="bannersTitle" hidden>
-  <h2 id="bannersTitle">📢 اطلاعیه‌ها</h2>
-  <div class="banner-carousel" id="bannerCarousel" role="region" aria-roledescription="اسلایدشو" aria-label="بنر اطلاعیه‌ها" tabindex="0">
-    <div class="banner-slides" id="bannerSlides"></div>
-    <button class="banner-nav prev" id="bannerPrev" type="button" aria-label="بنر قبلی">‹</button>
-    <button class="banner-nav next" id="bannerNext" type="button" aria-label="بنر بعدی">›</button>
-  </div>
-  <div class="banner-dots" id="bannerDots"></div>
-</section>
         </div>
       </details>
     </div>
@@ -2138,6 +2129,17 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
         </span>
       </span>
     </a>
+  </section>
+
+  <!-- ============ اطلاعیه‌ها و بنرها (انتهای صفحه) ============ -->
+  <section class="banners-section" id="bannersSection" aria-labelledby="bannersTitle" hidden>
+    <h2 id="bannersTitle">📢 اطلاعیه‌ها</h2>
+    <div class="banner-carousel" id="bannerCarousel" role="region" aria-roledescription="اسلایدشو" aria-label="بنر اطلاعیه‌ها" tabindex="0">
+      <div class="banner-slides" id="bannerSlides"></div>
+      <button class="banner-nav prev" id="bannerPrev" type="button" aria-label="بنر قبلی">‹</button>
+      <button class="banner-nav next" id="bannerNext" type="button" aria-label="بنر بعدی">›</button>
+    </div>
+    <div class="banner-dots" id="bannerDots"></div>
   </section>
 
 </main>
