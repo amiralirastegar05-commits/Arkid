@@ -11,8 +11,11 @@ test('the game grid remains visible on home and other features are grouped in fo
   const cards=section('<section class="home-collection"','<!-- ============ ادامه بده');
   assert.equal((cards.match(/<details class="home-card"/g)||[]).length,4);
   for(const id of ['homeToday','homeProgress','homeRewards','homeMore']) assert.match(cards,new RegExp(`<details class="home-card" id="${id}">\\s*<summary>`));
-  const groups=[['homeToday','homeProgress',['gameOfDay','questsSection','weeklyBoss']],['homeProgress','homeRewards',['statGames','statPlays','statBest','achStrip']],['homeRewards','homeMore',['homePetSlot']],['homeMore','<!-- ============ ادامه بده',['heroMessengersBtn','startTournamentBtn','bannersSection']]];
+  const groups=[['homeToday','homeProgress',['gameOfDay','questsSection','weeklyBoss']],['homeProgress','homeRewards',['statGames','statPlays','statBest','achStrip']],['homeRewards','homeMore',['homePetSlot']],['homeMore','<!-- ============ ادامه بده',['heroMessengersBtn','startTournamentBtn']]];
   for(const [a,b,ids] of groups){const group=section(`id="${a}"`,b.startsWith('<!--')?b:`id="${b}"`);for(const id of ids) assert.match(group,new RegExp(`id="${id}"`));}
+  const tail=section('<section class="openworld-section"','</main>');
+  assert.match(tail,/id="bannersSection"/,'announcement banners live at the very bottom of home');
+  assert.ok(tail.indexOf('openWorldSection')<tail.indexOf('bannersSection'),'banners come after the open-world section');
   const games=section('<section class="games"','</main>'); assert.match(games,/id="grid"/);assert.match(games,/id="searchInput"/);assert.match(games,/id="filters"/);
   for(const id of ['gameOfDay','questsSection','weeklyBoss','achStrip','heroMessengersBtn','startTournamentBtn','bannersSection','grid','heroRandomBtn']) assert.equal((html.match(new RegExp(`id="${id}"`,'g'))||[]).length,1,id);
 });
@@ -31,7 +34,7 @@ test('pet, pinned games, action handlers and offline cache remain wired after re
   assert.match(html,/getElementById\('homeProfileBtn'\)\.addEventListener\('click',openProfileModal\)/);
   assert.match(html,/getElementById\('homeStatsBtn'\)\.addEventListener\('click',openStats\)/);
   assert.match(css,/#homePetSlot \.au-pet\[hidden\]\{display:none\}/);
-  assert.match(sw,/arcade-2026-11-v38/);
+  assert.match(sw,/arcade-2026-11-v39/);
 });
 
 test('card motion is short, interaction-only, and honors both motion settings',()=>{

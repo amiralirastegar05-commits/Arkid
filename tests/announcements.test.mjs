@@ -88,7 +88,7 @@ test("runtime adds an offline pill and a back-button guard on every page", async
     assert.match(html, /arcade-runtime\.js/, page + " must load the runtime script");
   }
   const sw = await read("sw.js");
-  assert.match(sw, /arcade-2026-11-v38/);
+  assert.match(sw, /arcade-2026-11-v39/);
   assert.match(sw, /'arcade-inbox\.js'/);
   assert.match(sw, /'arcade-runtime\.js'/);
   assert.match(sw, /'cloud\/announcements\.js'/);
