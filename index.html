@@ -2441,6 +2441,11 @@ body.crt-mode::after{content:'';position:fixed;inset:0;z-index:9998;pointer-even
         <span class="eb-text"><b>کانال آرکید در ایتا</b><small>+۸۰ امتیاز</small></span>
         <span class="eb-status" id="channelArkidEitaaStatus"></span>
       </button>
+      <button class="earn-btn channel-btn" id="channelParsanooBtn" type="button">
+        <span class="eb-icon">🤖</span>
+        <span class="eb-text"><b>کانال پارسانو (هوش مصنوعی)</b><small>+۸۰ امتیاز</small></span>
+        <span class="eb-status" id="channelParsanooStatus"></span>
+      </button>
     </div>
 
     <div class="earn-section">
@@ -2722,7 +2727,8 @@ const POINTS_REWARDS = {
   channelAliGraph: 80,  // عضویت کانال علی گراف
   channelDrPlus: 80,    // عضویت کانال دکتر پلاس
   channelArkidTelegram: 80,
-  channelArkidEitaa: 80
+  channelArkidEitaa: 80,
+  channelParsanoo: 80  // عضویت کانال پارسانو (هوش مصنوعی)
 };
 
 const SHOP_ITEMS = [
@@ -3411,7 +3417,7 @@ async function economyAction(action) {
 function getEarnClaimed() {
   const raw = LS.get('arcade_earn_claimed',{});
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  return Object.fromEntries(Object.entries(raw).filter(([key,at]) => /^(daily-\d{4}-\d{2}-\d{2}|channel-aligraph|channel-drplus|channel-arkid-telegram|channel-arkid-eitaa)$/.test(key) && Number.isFinite(Number(at)) && Number(at) > 0).map(([key,at]) => [key,Number(at)]));
+  return Object.fromEntries(Object.entries(raw).filter(([key,at]) => /^(daily-\d{4}-\d{2}-\d{2}|channel-aligraph|channel-drplus|channel-arkid-telegram|channel-arkid-eitaa|channel-parsanoo)$/.test(key) && Number.isFinite(Number(at)) && Number(at) > 0).map(([key,at]) => [key,Number(at)]));
 }
 function setEarnClaimed(value) { LS.set('arcade_earn_claimed',value); }
 function getHubDailyStreak() {
@@ -3442,7 +3448,8 @@ const EARN_CHANNELS = [
   { key: 'channel-aligraph', url: 'https://eitaa.com/Ali_Grapph', button: 'channelAliGraphBtn', status: 'channelAliGraphStatus', reward: POINTS_REWARDS.channelAliGraph },
   { key: 'channel-drplus', url: 'https://eitaa.com/dr_plus_ir', button: 'channelDrPlusBtn', status: 'channelDrPlusStatus', reward: POINTS_REWARDS.channelDrPlus },
   { key: 'channel-arkid-telegram', url: 'https://t.me/arcade_ir_Channel', button: 'channelArkidTelegramBtn', status: 'channelArkidTelegramStatus', reward: POINTS_REWARDS.channelArkidTelegram },
-  { key: 'channel-arkid-eitaa', url: 'https://eitaa.com/arcade_ir_Channel', button: 'channelArkidEitaaBtn', status: 'channelArkidEitaaStatus', reward: POINTS_REWARDS.channelArkidEitaa }
+  { key: 'channel-arkid-eitaa', url: 'https://eitaa.com/arcade_ir_Channel', button: 'channelArkidEitaaBtn', status: 'channelArkidEitaaStatus', reward: POINTS_REWARDS.channelArkidEitaa },
+  { key: 'channel-parsanoo', url: 'https://eitaa.com/parsanoo_ai', button: 'channelParsanooBtn', status: 'channelParsanooStatus', reward: POINTS_REWARDS.channelParsanoo }
 ];
 let channelPending = readSessionJSON('arcade_channel_pending',{});
 if (!channelPending || typeof channelPending !== 'object' || Array.isArray(channelPending)) channelPending = {};
@@ -6436,7 +6443,24 @@ function playUI(name){if(!AU.settings.sound||!soundEnabled()||!audioUnlocked)ret
 /* ★ فروشگاه: مسیرهای جدید، تخفیف و مصرف تنها زیر قفل اقتصاد */
 function auStoreItems(){return SHOP_ITEMS.filter(i=>!i.event&&!['xpBoost','streakFreeze','bundle','lootBox','gamepadProfile','gamepadHaptic','gamepadColor','petAccessory','homeLayout'].includes(i.kind))}
 function auDeals(){let rotating=auSafeObject(LS.get('arcade_rotating',{}));if(rotating.date!==dateKey()||!Array.isArray(rotating.items)||rotating.items.length!==3||rotating.items.some(id=>!SHOP_ITEMS.some(i=>i.id===id))){const random=auRandom(dateKey()),pool=auStoreItems().slice();const items=[];while(items.length<3&&pool.length)items.push(pool.splice(Math.floor(random()*pool.length),1)[0].id);rotating={date:dateKey(),items};LS.set('arcade_rotating',rotating)}let rare=auSafeObject(LS.get('arcade_weekly_rare',{}));if(rare.weekKey!==auWeek()||!SHOP_ITEMS.some(i=>i.id===rare.itemId)){const pool=auStoreItems().filter(i=>i.price>=3000),r=auRandom(auWeek());rare={weekKey:auWeek(),itemId:pool[Math.floor(r()*pool.length)]?.id};LS.set('arcade_weekly_rare',rare)}return{rotating,rare}}
-function auPrice(item){const d=auDeals();return Math.round(item.price*(d.rotating.items.includes(item.id)?.7:d.rare.itemId===item.id?.85:1))}
+/* ★ تخفیف چرخشی شب یلدا: از ۲۴ آذر تا ۲ دی، هر روز چند وسیلهٔ دیگر ۵۰ تا ۷۰ درصد */
+let auYaldaCache = null;
+function auPersianDate(){try{const f=new Intl.DateTimeFormat('en-u-ca-persian',{month:'numeric',day:'numeric'}),o={};f.formatToParts(new Date()).forEach(p=>{o[p.type]=Number(p.value)});return o}catch(_){return null}}
+function auYaldaDay(){const p=auPersianDate();if(!p)return -1;if(p.month===9&&p.day>=24)return p.day-24;if(p.month===10&&p.day<=2)return 6+p.day;return -1}
+function auYaldaDeals(){
+  const day=auYaldaDay();if(day<0)return null;
+  if(auYaldaCache&&auYaldaCache.day===day)return auYaldaCache;
+  const pool=SHOP_ITEMS.filter(i=>!i.event&&i.cat&&i.price>0&&i.kind!=='bundle'&&i.kind!=='lootBox');
+  const rnd=auRandom('yalda-sale-1405'),shuffled=pool.slice();
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=shuffled[i];shuffled[i]=shuffled[j];shuffled[j]=t}
+  const perDay=Math.max(3,Math.min(6,Math.ceil(shuffled.length/9)||3)),picks=[];
+  for(let i=0;i<perDay&&shuffled.length;i++){const item=shuffled[(day*perDay+i)%shuffled.length];if(!picks.some(p=>p.id===item.id))picks.push(item)}
+  const items=picks.map((item,idx)=>{const pct=[50,60,70][(day+idx)%3];return{id:item.id,name:item.name,pct,base:item.price,price:Math.max(1,Math.round(item.price*(1-pct/100)))}});
+  auYaldaCache={day,items};
+  return auYaldaCache;
+}
+function auYaldaPercent(id){const d=auYaldaDeals();if(!d)return 0;const hit=d.items.find(i=>i.id===id);return hit?hit.pct:0}
+function auPrice(item){const d=auDeals();let f=d.rotating.items.includes(item.id)?.7:d.rare.itemId===item.id?.85:1;const yp=auYaldaPercent(item.id);if(yp)f=Math.min(f,1-yp/100);return Math.max(1,Math.round(item.price*f))}
 function auLootKey(){const k='arcade_lootbox_count_'+dateKey();if(!ARCADE_KNOWN_STATIC_KEYS.includes(k))ARCADE_KNOWN_STATIC_KEYS.push(k);return k}
 function auDrawLoot(premium=false){const r=auChance(),tier=r<.6?0:r<.9?1:2;let pool=auStoreItems().filter(i=>!hasItem(i.id)&&(tier===0?i.price<1000:tier===1?i.price>=1000&&i.price<=3000:i.price>3000));if(premium&&tier===0)pool=pool.filter(i=>i.price>=600);if(!pool.length)pool=auStoreItems().filter(i=>!hasItem(i.id));return pool.length?pool[Math.floor(auChance()*pool.length)]:null}
 function auGrantPrize(prize){if(prize.kind==='points')addPoints(prize.amount,'گردونهٔ روزانه');else if(prize.kind==='xp')addXP(prize.amount,'spin');else if(prize.kind==='freeze')setStreakFreezes(getStreakFreezes()+1);else if(prize.kind==='item'){const item=SHOP_ITEMS.find(i=>i.id===prize.id);if(item&&!hasItem(item.id))addItem(item.id);else addPoints(100,'جبران آیتم تکراری')}playUI('success')}
@@ -6446,9 +6470,9 @@ async function auPurchase(id){const item=SHOP_ITEMS.find(i=>i.id===id);if(!item)
  setPoints(getPoints()-price);logPoints(-price,'خرید: '+item.name);
  if(repeat){LS.set(auLootKey(),safeXP(LS.get(auLootKey(),0))+1);if(gift){addItem(gift.id);reward=gift.name}else{addPoints(200,'جبران تکمیل موجودی');reward=faNum(200)+' امتیاز'}}else{addItem(id);if(item.kind==='bundle')item.items.forEach(addItem);if(item.kind==='xpBoost')setActiveXPBoost(item.multiplier,item.duration);if(item.kind==='streakFreeze')setStreakFreezes(getStreakFreezes()+item.amount)}return true});
  if(ok){renderShop();auEnhanceShop();if(reward){auPrizeModal('جعبه باز شد: '+reward,'جایزه در موجودی ثبت شد. شانس رده‌ها: '+faNum(60)+'٪ معمولی، '+faNum(30)+'٪ کمیاب، '+faNum(10)+'٪ افسانه‌ای؛ فقط اقلام ظاهری. در نبود موجودی رده، از بقیه انتخاب می‌شود.')}else showToast(item.name+' خریداری شد','🎁','short');auSync(true)}}
-function auEnhanceShop(){const grid=auEl('shopGrid');if(!auEl('shopModal').classList.contains('show'))return;grid.querySelectorAll('[data-shop-item]').forEach(card=>{const item=SHOP_ITEMS.find(i=>i.id===card.dataset.shopItem);if(!item)return;const state=getPoints()+':'+hasItem(item.id)+':'+auPrice(item)+':'+economyBusy;if(card.dataset.auEnhanced===state)return;card.dataset.auEnhanced=state;card.querySelectorAll('.au-earn-plus').forEach(el=>el.remove());if(item.kind==='bundle'){card.classList.add('au-bundle');card.querySelector('.shop-item-desc').textContent='🎁 پکیج · '+faNum(20)+'٪ ارزان‌تر · '+item.items.map(id=>SHOP_ITEMS.find(i=>i.id===id)?.name).join(' + ')}if(item.kind==='lootBox')card.querySelector('.shop-item-desc').textContent='جایزهٔ تصادفی ظاهری؛ حداکثر '+faNum(3)+' بار در روز — احتمال رده‌ها: معمولی '+faNum(60)+'٪، کمیاب '+faNum(30)+'٪، افسانه‌ای '+faNum(10)+'٪';if(['cursor-trail-star','cursor-trail-rainbow'].includes(item.id))card.querySelector('.shop-item-desc').textContent='ذرات با عمر '+faNum(1.2)+' ثانیه؛ رنگ‌ها هماهنگ با توکن‌های تم';if(item.kind==='petAccessory')card.querySelector('.shop-item-desc').textContent='اکسسوری همراه؛ انتخاب مستقل کلاه و عینک';const price=auPrice(item);card.querySelector('.shop-item-price').textContent='💰 '+faNum(price)+(price<item.price?' · تخفیف ویژه':'');const actions=card.querySelector('.shop-item-actions');if(item.kind==='lootBox'){actions.innerHTML='<button type="button" class="shop-buy-btn" data-buy="'+item.id+'" '+(getPoints()<price?'disabled':'')+'>🎁 باز کن · '+faNum(price)+'</button>'}else if(hasItem(item.id)&&item.kind==='bundle'){actions.innerHTML='<span>✓ خریداری شده</span>'}else if(hasItem(item.id)&&item.kind==='petAccessory'){actions.innerHTML=auButton(auPetWorn(auPet())[item.id==='pet-hat'?'hat':'glasses']?'برداشتن':'استفاده','pet-accessory','data-item="'+item.id+'"')}
+function auEnhanceShop(){const grid=auEl('shopGrid');if(!auEl('shopModal').classList.contains('show'))return;grid.querySelectorAll('[data-shop-item]').forEach(card=>{const item=SHOP_ITEMS.find(i=>i.id===card.dataset.shopItem);if(!item)return;const state=getPoints()+':'+hasItem(item.id)+':'+auPrice(item)+':'+economyBusy;if(card.dataset.auEnhanced===state)return;card.dataset.auEnhanced=state;card.querySelectorAll('.au-earn-plus').forEach(el=>el.remove());if(item.kind==='bundle'){card.classList.add('au-bundle');card.querySelector('.shop-item-desc').textContent='🎁 پکیج · '+faNum(20)+'٪ ارزان‌تر · '+item.items.map(id=>SHOP_ITEMS.find(i=>i.id===id)?.name).join(' + ')}if(item.kind==='lootBox')card.querySelector('.shop-item-desc').textContent='جایزهٔ تصادفی ظاهری؛ حداکثر '+faNum(3)+' بار در روز — احتمال رده‌ها: معمولی '+faNum(60)+'٪، کمیاب '+faNum(30)+'٪، افسانه‌ای '+faNum(10)+'٪';if(['cursor-trail-star','cursor-trail-rainbow'].includes(item.id))card.querySelector('.shop-item-desc').textContent='ذرات با عمر '+faNum(1.2)+' ثانیه؛ رنگ‌ها هماهنگ با توکن‌های تم';if(item.kind==='petAccessory')card.querySelector('.shop-item-desc').textContent='اکسسوری همراه؛ انتخاب مستقل کلاه و عینک';const price=auPrice(item);const ypct=auYaldaPercent(item.id);card.classList.toggle('yalda-deal',!!ypct);card.querySelector('.shop-item-price').textContent='💰 '+faNum(price)+(ypct?' · 🎉 تخفیف یلدا '+faNum(ypct)+'٪':(price<item.price?' · تخفیف ویژه':''));const actions=card.querySelector('.shop-item-actions');if(item.kind==='lootBox'){actions.innerHTML='<button type="button" class="shop-buy-btn" data-buy="'+item.id+'" '+(getPoints()<price?'disabled':'')+'>🎁 باز کن · '+faNum(price)+'</button>'}else if(hasItem(item.id)&&item.kind==='bundle'){actions.innerHTML='<span>✓ خریداری شده</span>'}else if(hasItem(item.id)&&item.kind==='petAccessory'){actions.innerHTML=auButton(auPetWorn(auPet())[item.id==='pet-hat'?'hat':'glasses']?'برداشتن':'استفاده','pet-accessory','data-item="'+item.id+'"')}
  const buy=actions.querySelector('[data-buy]');if(buy){buy.textContent=(item.kind==='lootBox'?'🎁 باز کن · ':'💰 خرید · ')+faNum(price);buy.setAttribute('aria-label','خرید '+item.name+'؛ '+faNum(price)+' امتیاز');buy.disabled=getPoints()<price||economyBusy;if(buy.disabled){const plus=document.createElement('button');plus.type='button';plus.className='au-earn-plus';plus.dataset.au='wallet';plus.textContent='💰+';plus.setAttribute('aria-label','دریافت امتیاز بیشتر');actions.append(plus)}}});
- const {rotating,rare}=auDeals(),sig=dateKey()+':'+getPoints()+':'+getInventory().items.join(',');if(auEl('auDeals').dataset.signature!==sig){auEl('auDeals').dataset.signature=sig;auEl('auDeals').innerHTML='<p class="au-clock">🔥 '+faNum(30)+'٪ تخفیف روزانه · <span data-au-clock>'+auCountdown()+'</span></p><div class="au-deals">'+[...rotating.items,rare.itemId].map(id=>{const i=SHOP_ITEMS.find(x=>x.id===id);return i?'<div class="au-deal"><small>'+ (id===rare.itemId?'💎 محدود هفتگی · '+faNum(15)+'٪':'🔥 روزانه · '+faNum(30)+'٪')+'</small><strong>'+esc(i.name)+'</strong>'+auButton(hasItem(id)?'✓ در موجودی':faNum(auPrice(i))+' امتیاز','deal-buy','data-item="'+id+'" '+(hasItem(id)?'disabled':''))+'</div>':''}).join('')+'</div>'}}
+ const {rotating,rare}=auDeals(),sig=dateKey()+':'+getPoints()+':'+getInventory().items.join(',');if(auEl('auDeals').dataset.signature!==sig){auEl('auDeals').dataset.signature=sig;auEl('auDeals').innerHTML=(auYaldaDeals()?'<p class="au-clock au-yalda">🎉 تخفیف شب یلدا · هر روز چند وسیلهٔ دیگر، تا ۲ دی</p><div class="au-deals">'+auYaldaDeals().items.map(i=>'<div class="au-deal au-deal-yalda"><small>🎉 یلدا · '+faNum(i.pct)+'٪ تخفیف</small><strong>'+esc(i.name)+'</strong>'+auButton(hasItem(i.id)?'✓ در موجودی':faNum(i.price)+' امتیاز','deal-buy','data-item="'+i.id+'" '+(hasItem(i.id)?'disabled':''))+'</div>').join('')+'</div>':'')+'<p class="au-clock">🔥 '+faNum(30)+'٪ تخفیف روزانه · <span data-au-clock>'+auCountdown()+'</span></p><div class="au-deals">'+[...rotating.items,rare.itemId].map(id=>{const i=SHOP_ITEMS.find(x=>x.id===id);return i?'<div class="au-deal"><small>'+ (id===rare.itemId?'💎 محدود هفتگی · '+faNum(15)+'٪':'🔥 روزانه · '+faNum(30)+'٪')+'</small><strong>'+esc(i.name)+'</strong>'+auButton(hasItem(id)?'✓ در موجودی':faNum(auPrice(i))+' امتیاز','deal-buy','data-item="'+id+'" '+(hasItem(id)?'disabled':''))+'</div>':''}).join('')+'</div>'}}
 /* ★ گردونه: سهم روز پیش از انیمیشن ثبت و جایزه همان لحظه اعطا می‌شود */
 const auSpinPrizes=[{kind:'points',amount:10,label:'۱۰ امتیاز'},{kind:'points',amount:25,label:'۲۵ امتیاز'},{kind:'points',amount:50,label:'۵۰ امتیاز'},{kind:'points',amount:100,label:'۱۰۰ امتیاز'},{kind:'xp',amount:200,label:'۲۰۰ XP'},{kind:'freeze',label:'قفل استریک'},{kind:'item',label:'آیتم شانسی'},{kind:'again',label:'دوباره بچرخ'}];
 // The reminder is a browser-local preference, independent of prizes and cloud data.
@@ -6681,7 +6705,7 @@ function auInit(){
 }
 function auSync(force=false){if(!auMotion())pauseVisualEffects();const sig=getProfile().xp+':'+getPoints()+':'+getInventory().items.join(',')+':'+JSON.stringify(getEquipped())+':'+dateKey()+':'+Object.keys(achievements()).length;if(force||sig!==AU.lastState){AU.lastState=sig;auRenderPet();auRenderChallenge();auProfileExtras();auEnhanceShop();auTrailState();document.body.classList.toggle('au-glass-bg',getEquipped().bgTheme==='bg-theme-glass');document.querySelectorAll('.cosmetic-frame').forEach(el=>el.classList.toggle('au-frame-animated',getEquipped().frame==='frame-animated'));const achUnread=Math.max(0,Object.keys(achievements()).length-safeXP(LS.get('arcade_notification_seen',0)));const annUnread=(window.ArkidInbox&&ArkidInbox.unreadCount)?ArkidInbox.unreadCount():0;const unread=achUnread+annUnread;auEl('auBell').classList.toggle('au-unread',unread>0);auEl('auBell').querySelector('b').textContent=unread>0?faNum(unread):'';auEl('auBell').setAttribute('aria-label',unread>0?faNum(unread)+' اعلان خوانده‌نشده':'اعلان‌ها');auSeason()}document.querySelectorAll('[data-au-clock]').forEach(el=>el.textContent=auCountdown());auRenderPet();auRecordCheck();if(!bootIsActive()&&feedbackReady&&!modalStack.length&&!launchInProgress&&!AU.onboardShown){AU.onboardShown=true;if(LS.get('arcade_onboarded',false)!==true)auOnboarding();else{const pending=LS.get('arcade_reward_pending',null);if(pending){LS.remove('arcade_reward_pending');auPrizeModal(pending.label,'این جایزه پیش‌تر در حساب ثبت شده است.')}}}auUpdateSpinReminder();auPetReactionTick()}
 /* ★ پل کوچک برای اسکریپت‌های بیرونی (اعلان‌ها و دکمهٔ برگشت) — بدون دسترسی به کل اسکوپ */
-window.ArkidHub={openAchievements:openAchievements,showToast:showToast,achievements:achievements,safeXP:safeXP,openProfileModal:openProfileModal,showModal:showModal,closeModal:closeModal,faNum:faNum,addPoints:addPoints,addXP:addXP,getStats:getStats,getPoints:getPoints,addItem:addItem,hasItem:hasItem};
+window.ArkidHub={openAchievements:openAchievements,showToast:showToast,achievements:achievements,safeXP:safeXP,openProfileModal:openProfileModal,showModal:showModal,closeModal:closeModal,faNum:faNum,addPoints:addPoints,addXP:addXP,getStats:getStats,getPoints:getPoints,addItem:addItem,hasItem:hasItem,yaldaDeals:auYaldaDeals,openShop:openShop};
 auInit();
 // One open card at a time keeps the home screen compact; native details provide keyboard support.
 document.querySelectorAll('.home-card').forEach(card=>card.querySelector('summary').addEventListener('click',()=>{
