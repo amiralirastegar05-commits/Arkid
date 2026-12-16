@@ -94,7 +94,7 @@ test('the parsanoo_ai channel pays 80 points like the other channels', () => {
   assert.match(html, /\{ key: 'channel-parsanoo', url: 'https:\/\/eitaa\.com\/parsanoo_ai'/);
   assert.match(html, /channel-arkid-eitaa\|channel-parsanoo\)\$\//, 'the claim whitelist knows the new channel');
   assert.match(html, /<b>کانال پارسانو[^<]*<\/b><small>\+۸۰ امتیاز<\/small>/);
-  assert.match(sw, /arcade-2026-11-v41/);
+  assert.match(sw, /arcade-2026-11-v42/);
 });
 
 test('every inline script in index.html still parses', () => {

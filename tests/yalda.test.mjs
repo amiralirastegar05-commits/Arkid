@@ -140,7 +140,7 @@ test('rewards are points, XP and two event cosmetics, each stage claimable once'
   assert.match(source, /if \(done\[id\]\) return;/);
   assert.match(source, /h\.addPoints\(stage\.points/);
   assert.match(source, /h\.addItem\(stage\.item\)/);
-  assert.match(sw, /arcade-2026-11-v41/);
+  assert.match(sw, /arcade-2026-11-v42/);
   assert.match(sw, /'arcade-yalda\.css','arcade-yalda\.js'/);
 });
 
