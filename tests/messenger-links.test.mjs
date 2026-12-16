@@ -13,7 +13,7 @@ function setup(existing = {}) {
   const nodes = new Map();
   const context = {
     LS: {get: (key, fallback) => structuredClone(data[key] ?? fallback), set: (key, value) => {data[key] = structuredClone(value);}},
-    POINTS_REWARDS: {channelAliGraph:80,channelDrPlus:80,channelArkidTelegram:80,channelArkidEitaa:80},
+    POINTS_REWARDS: {channelAliGraph:80,channelDrPlus:80,channelArkidTelegram:80,channelArkidEitaa:80,channelParsanoo:80},
     readSessionJSON: (key, fallback) => session[key] ? JSON.parse(session[key]) : fallback,
     safeSessionSet: (key,value) => {session[key] = value;},
     document: {getElementById(id) { if (!nodes.has(id)) nodes.set(id, {className:'',textContent:'',disabled:false}); return nodes.get(id); }},
@@ -40,7 +40,8 @@ test('new channel rewards wait five seconds and can be claimed once independentl
   state.api.updateChannelBonusUI();
   for (const [key,url,status] of [
     ['channel-arkid-telegram','https://t.me/arcade_ir_Channel','channelArkidTelegramStatus'],
-    ['channel-arkid-eitaa','https://eitaa.com/arcade_ir_Channel','channelArkidEitaaStatus']
+    ['channel-arkid-eitaa','https://eitaa.com/arcade_ir_Channel','channelArkidEitaaStatus'],
+    ['channel-parsanoo','https://eitaa.com/parsanoo_ai','channelParsanooStatus']
   ]) {
     const before = state.points;
     state.api.handleChannelClick(key);
@@ -56,7 +57,8 @@ test('new channel rewards wait five seconds and can be claimed once independentl
   assert.equal(state.api.getEarnClaimed()['channel-drplus'],2);
   assert.ok(state.api.getEarnClaimed()['channel-arkid-telegram']);
   assert.ok(state.api.getEarnClaimed()['channel-arkid-eitaa']);
-  assert.equal(state.points,160);
+  assert.ok(state.api.getEarnClaimed()['channel-parsanoo']);
+  assert.equal(state.points,240);
 });
 
 test('previously claimed new channel remains claimed on subsequent loads', () => {

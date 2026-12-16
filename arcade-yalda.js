@@ -335,7 +335,7 @@
       '<span class="yl-art" aria-hidden="true">' + WATERMELON + '</span>' +
       '<span class="yl-copy">' +
         '<span class="yl-title">شب بلند یلدا</span>' +
-        '<span class="yl-sub">' + (soon ? "از ۲۴ آذر: گردونه، ۴ چالش و جایزهٔ ویژه" : "گردونه، ۴ چالش و جایزهٔ ویژه — تا ۲ دی") + '</span>' +
+        '<span class="yl-sub">' + (soon ? "از ۲۴ آذر: گردونه، ۴ چالش و تخفیف تا ۷۰٪" : "گردونه، ۴ چالش و تخفیف تا ۷۰٪ — تا ۲ دی") + '</span>' +
       '</span>' +
       '<span class="yl-side">' +
         '<span class="yl-mini-clock">' + esc(clockText(remaining())) + '</span>' +
@@ -378,6 +378,7 @@
             '<div id="ylResultSlot"></div>' +
           '</div>' +
           '<div class="yl-stages" id="ylStages"></div>' +
+          '<div class="yl-shop" id="ylShop"></div>' +
           '<div class="yl-theme-row"><span>🎨 تم شب یلدا</span><button type="button" id="ylThemeBtn">روشن است</button></div>' +
           '<p class="yl-note">جایزه‌ها امتیاز، XP و آیتم تزئینی‌اند و هیچ برتری در بازی نمی‌دهند. تم یلدا فقط تا ۲ دی می‌ماند و بعد خودکار جمع می‌شود.</p>' +
         '</div>' +
@@ -486,6 +487,29 @@
     renderThemeButton();
   }
 
+  function renderShopDeals() {
+    var host = modal && modal.querySelector("#ylShop");
+    if (!host) return;
+    var h = hub(), deals = h && h.yaldaDeals ? h.yaldaDeals() : null;
+    if (!deals || !deals.items || !deals.items.length) { host.innerHTML = ""; return; }
+    host.innerHTML =
+      '<h3>🛍 تخفیف یلدایی فروشگاه</h3>' +
+      '<div class="yl-shop-list">' + deals.items.map(function (item) {
+        return '<button type="button" class="yl-shop-item" data-yl-shop="' + esc(item.id) + '">' +
+          '<b>' + esc(item.name) + '</b>' +
+          '<span>' + num(item.pct) + '٪ تخفیف · ' + num(item.price) + ' امتیاز</span>' +
+        '</button>';
+      }).join("") + '</div>' +
+      '<p class="yl-shop-note">هر روز چند وسیلهٔ دیگر جای این‌ها می‌نشیند؛ تا ۲ دی ادامه دارد.</p>';
+    host.querySelectorAll("[data-yl-shop]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        close();
+        var hh = hub();
+        if (hh && hh.openShop) hh.openShop();
+      });
+    });
+  }
+
   function renderThemeButton() {
     var btn = modal && modal.querySelector("#ylThemeBtn");
     if (!btn) return;
@@ -542,6 +566,7 @@
     ensureSnapshot();
     renderSpin();
     renderStages();
+    renderShopDeals();
     renderThemeButton();
     tick();
   }
@@ -586,7 +611,8 @@
     applyTheme: applyTheme,
     open: open,
     remaining: remaining,
-    progress: context
+    progress: context,
+    shopDeals: function () { var h = hub(); return h && h.yaldaDeals ? h.yaldaDeals() : null; }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
