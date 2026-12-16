@@ -7,7 +7,7 @@
   var SEEN_KEY = "arkid_ann_seen_at";
   var NOTIFIED_KEY = "arkid_ann_notified_at";
   var MODAL_ID = "inboxModal";
-  var state = { tab: "ann", items: [], admin: false, loading: false, source: "cache", error: "", busy: false, composer: false };
+  var state = { tab: "ann", items: [], admin: false, loading: false, source: "cache", error: "", busy: false, composer: false, rewards: [], ledger: [], rewardBusy: false, ledgerBusy: false, ledgerError: "" };
   var TAP_WINDOW_MS = 3500, TAP_COUNT = 5;
   var taps = { count: 0, last: 0 };
   var pollTimer = 0;
@@ -18,6 +18,10 @@
 
   function hub() {
     return window.ArkidHub || null;
+  }
+
+  function rewardsApi() {
+    return window.ArkidRewards || null;
   }
 
   function esc(value) {
@@ -102,7 +106,7 @@
     } catch (err) {}
     var achTotal = 0;
     try { var h2 = hub(); achTotal = h2 && h2.achievements ? Object.keys(h2.achievements()).length : 0; } catch (err) {}
-    var total = unread + Math.max(0, achTotal - achSeen);
+    var total = unread + Math.max(0, achTotal - achSeen) + (state.rewards ? state.rewards.length : 0);
     bell.classList.toggle("au-unread", total > 0);
     var badge = bell.querySelector("b");
     if (badge) badge.textContent = total > 0 ? num(total) : "";
@@ -163,7 +167,19 @@
       ".inbox-admin .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}" +
       ".inbox-publish{border:0;border-radius:12px;background:linear-gradient(140deg,#ffd54a,#f5c518);color:#1a1305;font:inherit;font-weight:900;font-size:12px;padding:10px 16px;cursor:pointer}" +
       ".inbox-publish[disabled]{opacity:.6;cursor:progress}" +
-      ".inbox-hint{font-size:10.5px;color:#8b98ad;line-height:1.8}";
+      ".inbox-hint{font-size:10.5px;color:#8b98ad;line-height:1.8}" +
+      ".inbox-rewards{border:1px solid rgba(245,197,24,.4);border-radius:14px;padding:10px 11px;background:linear-gradient(160deg,rgba(245,197,24,.12),rgba(192,38,60,.14));display:grid;gap:8px}" +
+      ".inbox-rewards h3{margin:0;font-size:12.5px;font-weight:900;color:#ffe9a8}" +
+      ".inbox-reward{display:flex;align-items:center;gap:10px;justify-content:space-between;border-radius:12px;padding:8px 10px;background:rgba(6,4,12,.35);border:1px solid rgba(255,255,255,.1)}" +
+      ".inbox-reward-info{display:grid;gap:2px;min-width:0}" +
+      ".inbox-reward-info b{font-size:12.5px;color:#fff6e2}" +
+      ".inbox-reward-info small{font-size:10.5px;color:#ffd9c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".inbox-claim{border:0;border-radius:10px;padding:8px 14px;background:linear-gradient(140deg,#ffd76a,#f5c518);color:#2a0a12;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer}" +
+      ".inbox-claim[disabled]{opacity:.65;cursor:progress}" +
+      ".inbox-ledger .ledger-row{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#b9c4d6;border-top:1px solid rgba(255,255,255,.08);padding-top:6px;flex-wrap:wrap}" +
+      ".inbox-ledger .ledger-row b{color:#e9eef7;font-size:11px}" +
+      ".inbox-ledger .ledger-claimed{color:#8ef3dd}" +
+      ".inbox-ledger .ledger-del{margin-inline-start:auto;border:0;background:transparent;color:#ff8fa6;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;padding:2px}";
     document.head.appendChild(style);
   }
 
@@ -175,7 +191,7 @@
       return;
     }
     var seenAt = Date.parse(lsGet(SEEN_KEY, "")) || 0;
-    var html = "";
+    var html = rewardsBlock();
     var offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
     if (!state.items.length) {
       html += '<div class="inbox-empty">' +
@@ -211,6 +227,39 @@
     body.innerHTML = html;
   }
 
+  function rewardsBlock() {
+    if (!state.rewards || !state.rewards.length) return "";
+    return '<section class="inbox-rewards" aria-label="جایزه‌نامه">' +
+      '<h3>🎁 جایزه‌نامهٔ تو</h3>' +
+      state.rewards.map(function (row) {
+        return '<div class="inbox-reward">' +
+          '<div class="inbox-reward-info"><b>' + num(row.amount) + ' امتیاز</b>' +
+            '<small>' + esc(row.reason || "جایزهٔ مدیر") + " · " + esc(faDate(row.created_at)) + "</small></div>" +
+          '<button class="inbox-claim" type="button" data-reward-claim="' + esc(row.id) + '" data-amount="' + Number(row.amount) + '" data-reason="' + esc(row.reason || "") + '">دریافت</button>' +
+        "</div>";
+      }).join("") +
+    "</section>";
+  }
+
+  function ledgerForm() {
+    var rows = (state.ledger || []).map(function (row) {
+      var when = esc(faDate(row.created_at));
+      var claimed = row.claimed_at ? '<span class="ledger-claimed">✓ دریافت شد</span>' : "<span>⏳ دریافت‌نشده</span>";
+      return '<div class="ledger-row"><b>' + esc(row.email) + "</b><span>" + num(row.amount) + " امتیاز</span>" +
+        "<span>" + esc(row.reason || "") + "</span><span>" + when + "</span>" + claimed +
+        '<button class="ledger-del" type="button" data-ledger-del="' + esc(row.id) + '">حذف</button></div>';
+    }).join("");
+    return '<details class="inbox-admin inbox-ledger"><summary><span aria-hidden="true">🎁</span> جایزه‌نامه — واریز امتیاز به بازیکن</summary>' +
+      '<label>ایمیل بازیکن<input type="text" id="inboxRewardEmail" maxlength="200" inputmode="email" placeholder="player@example.com"></label>' +
+      '<div class="row"><label style="flex:1">امتیاز<input type="text" id="inboxRewardAmount" maxlength="6" inputmode="numeric" placeholder="۲۵۰"></label>' +
+        '<label style="flex:2">یادداشت<input type="text" id="inboxRewardReason" maxlength="200" placeholder="جایزهٔ شب یلدا"></label></div>' +
+      '<div class="row"><button class="inbox-publish" type="button" data-ledger-create="1">ثبت جایزه</button>' +
+        '<span class="inbox-hint">ایمیل همان حسابی است که بازیکن با آن وارد آرکید می‌شود؛ خودش در همین پنجره دکمهٔ «دریافت» را می‌بیند.</span></div>' +
+      (state.ledgerError ? '<span class="inbox-hint">' + esc(state.ledgerError) + "</span>" : "") +
+      (rows || '<span class="inbox-hint">هنوز جایزه‌ای ثبت نشده است.</span>') +
+    "</details>";
+  }
+
   function adminForm() {
     return '<details class="inbox-admin"><summary><span aria-hidden="true">+</span> نوشتن اعلان تازه</summary>' +
       '<label>عنوان<input type="text" id="inboxTitleInput" maxlength="120" placeholder="مثلاً: بازی تازه اضافه شد"></label>' +
@@ -225,7 +274,7 @@
       '<label class="row" style="gap:6px;font-size:11px;color:#cfd9ea"><input type="checkbox" id="inboxPinnedInput"> سنجاق در بالای فهرست</label>' +
       '<div class="row"><button class="inbox-publish" type="button" data-inbox-publish="1">انتشار اعلان</button>' +
       '<span class="inbox-hint">بعد از انتشار، همه بلافاصله روی زنگوله می‌بینند.</span></div>' +
-    "</details>";
+    "</details>" + ledgerForm();
   }
 
   async function load(options) {
@@ -253,6 +302,110 @@
     updateBadge();
   }
 
+  function toEnglishDigits(value) {
+    return String(value == null ? "" : value)
+      .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); });
+  }
+
+  async function loadRewards() {
+    var a = rewardsApi();
+    if (!a || typeof a.listMine !== "function") return;
+    try {
+      var result = await a.listMine();
+      state.rewards = result && Array.isArray(result.items) ? result.items : [];
+    } catch (err) {
+      state.rewards = [];
+    }
+    updateBadge();
+    var modal = document.getElementById(MODAL_ID);
+    if (modal && modal.classList.contains("show")) render();
+  }
+
+  async function loadLedger() {
+    var a = rewardsApi();
+    if (!a || !state.composer || !state.admin || typeof a.listAll !== "function") return;
+    state.ledgerBusy = true;
+    try {
+      state.ledger = await a.listAll();
+      state.ledgerError = "";
+    } catch (err) {
+      state.ledger = [];
+      state.ledgerError = String((err && err.message) || "خواندن جایزه‌نامه ناموفق بود");
+    } finally {
+      state.ledgerBusy = false;
+    }
+    render();
+  }
+
+  async function claimReward(button) {
+    var a = rewardsApi();
+    if (!a || state.rewardBusy || !button) return;
+    var id = button.dataset.rewardClaim;
+    var amount = Number(button.dataset.amount) || 0;
+    var reason = button.dataset.reason || "جایزهٔ مدیر";
+    state.rewardBusy = true;
+    button.disabled = true;
+    button.textContent = "در حال دریافت…";
+    try {
+      await a.claim(id);
+      var h = hub();
+      if (h && typeof h.addPoints === "function") h.addPoints(amount, reason);
+      state.rewards = state.rewards.filter(function (row) { return row.id !== id; });
+      await loadRewards();
+      render();
+    } catch (err) {
+      toast(String((err && err.message) || "دریافت ناموفق بود"), "⚠️");
+      button.disabled = false;
+      button.textContent = "دریافت";
+    } finally {
+      state.rewardBusy = false;
+    }
+  }
+
+  async function createReward(button) {
+    var a = rewardsApi();
+    if (!a || state.busy || !button) return;
+    var email = ((document.getElementById("inboxRewardEmail") || {}).value || "").trim();
+    var amount = Number(toEnglishDigits(((document.getElementById("inboxRewardAmount") || {}).value || "").trim()));
+    var reason = ((document.getElementById("inboxRewardReason") || {}).value || "").trim();
+    if (!email || !amount) { toast("ایمیل و مقدار امتیاز لازم است", "⚠️"); return; }
+    state.busy = true;
+    button.disabled = true;
+    button.textContent = "در حال ثبت…";
+    try {
+      await a.create({ email: email, amount: amount, reason: reason });
+      toast("جایزه ثبت شد", "🎁");
+      button.disabled = false;
+      button.textContent = "ثبت جایزه";
+      var emailInput = document.getElementById("inboxRewardEmail");
+      var amountInput = document.getElementById("inboxRewardAmount");
+      var reasonInput = document.getElementById("inboxRewardReason");
+      if (emailInput) emailInput.value = "";
+      if (amountInput) amountInput.value = "";
+      if (reasonInput) reasonInput.value = "";
+      await loadLedger();
+    } catch (err) {
+      toast(String((err && err.message) || "ثبت جایزه ناموفق بود"), "⚠️");
+      button.disabled = false;
+      button.textContent = "ثبت جایزه";
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  async function deleteReward(id) {
+    var a = rewardsApi();
+    if (!a || !id) return;
+    try {
+      await a.remove(id);
+      toast("جایزه حذف شد", "🗑️");
+      await loadLedger();
+    } catch (err) {
+      toast(String((err && err.message) || "حذف ناموفق بود"), "⚠️");
+    }
+  }
+
   async function refreshAdmin() {
     var a = api();
     state.admin = a && a.isAdmin ? await a.isAdmin() : false;
@@ -278,7 +431,11 @@
     }
     syncTabs();
     render();
-    refreshAdmin().then(function () { render(); });
+    refreshAdmin().then(function () {
+      render();
+      loadLedger();
+    });
+    loadRewards();
     load({ force: true }).then(function () {
       markSeen(state.items);
       render();
@@ -373,7 +530,10 @@
     state.composer = true;
     toast("پنل مدیر باز شد", "🔓");
     render();
-    refreshAdmin().then(function () { render(); });
+    refreshAdmin().then(function () {
+      render();
+      loadLedger();
+    });
   }
 
   function onClick(event) {
@@ -387,6 +547,12 @@
     }
     var tab = event.target.closest("[data-inbox-tab]");
     if (tab) { switchTab(tab.dataset.inboxTab); return; }
+    var claimBtn = event.target.closest("[data-reward-claim]");
+    if (claimBtn) { claimReward(claimBtn); return; }
+    var ledgerBtn = event.target.closest("[data-ledger-create]");
+    if (ledgerBtn) { createReward(ledgerBtn); return; }
+    var ledgerDel = event.target.closest("[data-ledger-del]");
+    if (ledgerDel) { deleteReward(ledgerDel.dataset.ledgerDel); return; }
     var publishBtn = event.target.closest("[data-inbox-publish]");
     if (publishBtn) { publish(publishBtn); return; }
     var del = event.target.closest("[data-inbox-del]");
@@ -406,13 +572,18 @@
       notifyNew(state.items);
       updateBadge();
     });
-    window.addEventListener("online", function () { load({ force: true }); });
+    loadRewards();
+    window.addEventListener("online", function () { load({ force: true }); loadRewards(); });
+    window.addEventListener("arkid:rewards-ready", function () { loadRewards(); });
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) load({ force: false });
     });
     if (!pollTimer) {
       pollTimer = setInterval(function () {
-        if (!document.hidden) load({ force: true });
+        if (document.hidden) return;
+        load({ force: true });
+        loadRewards();
+        if (state.admin && state.composer) loadLedger();
       }, 5 * 60 * 1000);
     }
   }
@@ -420,6 +591,8 @@
   window.ArkidInbox = {
     open: open,
     close: close,
+    loadRewards: loadRewards,
+    getRewards: function () { return state.rewards.slice(); },
     refresh: function () { return load({ force: true }); },
     unreadCount: unreadCount,
     updateBadge: updateBadge,
